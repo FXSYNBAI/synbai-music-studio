@@ -1,0 +1,147 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-11-30T13:22:06Z",
+  "hardware": {
+    "schema_version": 1,
+    "platform": {
+      "os": "Windows",
+      "os_release": "10",
+      "os_version": "10.0.26300",
+      "machine": "AMD64",
+      "python_version": "3.11.9"
+    },
+    "python_executable_is_embedded": true,
+    "torch_version": "2.7.1+cu128",
+    "nvidia_driver": "621.14",
+    "gpu": {
+      "cuda_available": true,
+      "torch_cuda_runtime": "12.8",
+      "gpu_name": "NVIDIA GeForce RTX 5050 Laptop GPU",
+      "compute_capability": "12.0",
+      "vram_total_gib": 7.93,
+      "vram_free_gib": 6.9,
+      "arch_list": [
+        "sm_50",
+        "sm_60",
+        "sm_61",
+        "sm_70",
+        "sm_75",
+        "sm_80",
+        "sm_86",
+        "sm_90",
+        "sm_100",
+        "sm_120"
+      ],
+      "arch_supported": true
+    },
+    "memory": {
+      "ram_total_gib": 31.61,
+      "ram_available_gib": 14.14
+    },
+    "disk_free_gib": 244.13,
+    "profile": {
+      "acestep_tier": "tier3",
+      "recommended_lm_model": "acestep-5Hz-lm-0.6B",
+      "offload_to_cpu_default": true,
+      "quantization_default": true
+    }
+  },
+  "settings": {
+    "dit_model": "acestep-v15-turbo",
+    "lm_model": null,
+    "lm_backend": "pt",
+    "device": "auto",
+    "offload_to_cpu": true,
+    "offload_dit_to_cpu": true,
+    "quantization": null,
+    "compile_model": false,
+    "use_flash_attention": false
+  },
+  "init_s": 7.57,
+  "runs": [
+    {
+      "case_id": "std-10s-nolm",
+      "warmup": true,
+      "success": true,
+      "wall_s": 27.874,
+      "audio_duration_s": 10.0,
+      "peak_vram_allocated_gib": 4.52,
+      "peak_vram_reserved_gib": 4.553,
+      "peak_process_ram_gib": 8.725,
+      "phases_s": {
+        "dit_encoder_time_cost": 0.108,
+        "dit_diffusion_time_cost": 0.77,
+        "dit_diffusion_per_step_time_cost": 0.096,
+        "dit_total_time_cost": 1.726,
+        "dit_offload_time_cost": 8.689,
+        "dit_vae_decode_time_cost": 0.848,
+        "pipeline_total_time": 1.726
+      },
+      "error": null,
+      "rtf": 2.787
+    },
+    {
+      "case_id": "std-30s-nolm",
+      "warmup": false,
+      "success": true,
+      "wall_s": 5.677,
+      "audio_duration_s": 30.0,
+      "peak_vram_allocated_gib": 4.689,
+      "peak_vram_reserved_gib": 4.74,
+      "peak_process_ram_gib": 9.103,
+      "phases_s": {
+        "dit_encoder_time_cost": 0.053,
+        "dit_diffusion_time_cost": 1.009,
+        "dit_diffusion_per_step_time_cost": 0.126,
+        "dit_total_time_cost": 2.717,
+        "dit_offload_time_cost": 3.109,
+        "dit_vae_decode_time_cost": 1.655,
+        "pipeline_total_time": 2.717
+      },
+      "error": null,
+      "rtf": 0.189
+    },
+    {
+      "case_id": "std-60s-nolm",
+      "warmup": false,
+      "success": true,
+      "wall_s": 6.944,
+      "audio_duration_s": 60.0,
+      "peak_vram_allocated_gib": 4.744,
+      "peak_vram_reserved_gib": 4.83,
+      "peak_process_ram_gib": 9.839,
+      "phases_s": {
+        "dit_encoder_time_cost": 0.08,
+        "dit_diffusion_time_cost": 1.349,
+        "dit_diffusion_per_step_time_cost": 0.169,
+        "dit_total_time_cost": 4.365,
+        "dit_offload_time_cost": 2.703,
+        "dit_vae_decode_time_cost": 2.937,
+        "pipeline_total_time": 4.365
+      },
+      "error": null,
+      "rtf": 0.116
+    },
+    {
+      "case_id": "std-120s-nolm",
+      "warmup": false,
+      "success": true,
+      "wall_s": 10.68,
+      "audio_duration_s": 120.0,
+      "peak_vram_allocated_gib": 4.85,
+      "peak_vram_reserved_gib": 5.018,
+      "peak_process_ram_gib": 10.209,
+      "phases_s": {
+        "dit_encoder_time_cost": 0.13,
+        "dit_diffusion_time_cost": 2.632,
+        "dit_diffusion_per_step_time_cost": 0.329,
+        "dit_total_time_cost": 8.183,
+        "dit_offload_time_cost": 2.566,
+        "dit_vae_decode_time_cost": 5.421,
+        "pipeline_total_time": 8.183
+      },
+      "error": null,
+      "rtf": 0.089
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+# Synbai experimental runtime profile: cuda132_blackwell (Windows x64, Python 3.11).
+# Feature-flagged; the stable default remains cuda128_compat (repo-root requirements.txt, torch 2.7.1+cu128).
+# Official PyTorch index, verified 2026-11-30: cu132 Windows cp311 wheels exist for torch 2.12.0-2.15.0;
+# the cu128 Windows index stops at torch 2.11.0. torchaudio stops at 2.11.1 on PyPI (requires torch>=2.11).
+# Not included on purpose: flash-attn (no wheel for this torch/CUDA pair), triton-windows (torch.compile
+# is off in this profile until validated), nano-vllm (vllm backend not validated on this profile).
+--extra-index-url https://download.pytorch.org/whl/cu132
+torch==2.15.0+cu132
+torchvision
+torchcodec
+torchaudio==2.11.1
+safetensors==0.7.0
+transformers>=4.51.0,<4.58.0
+diffusers
+accelerate>=1.12.0
+soundfile>=0.13.1
+scipy>=1.10.1
+numba>=0.63.1
+einops>=0.8.1
+loguru>=0.7.3
+vector-quantize-pytorch>=1.27.15
+torchao
+toml
+pyyaml
+psutil
+huggingface_hub
+peft>=0.18.0
+lycoris-lora
+matplotlib>=3.7.5
+gradio==6.2.0
+fastapi>=0.110.0
+uvicorn[standard]>=0.27.0
+diskcache
+modelscope
+xxhash

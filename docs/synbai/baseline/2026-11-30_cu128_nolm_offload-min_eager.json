@@ -1,0 +1,147 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-11-30T17:30:58Z",
+  "hardware": {
+    "schema_version": 1,
+    "platform": {
+      "os": "Windows",
+      "os_release": "10",
+      "os_version": "10.0.26300",
+      "machine": "AMD64",
+      "python_version": "3.11.9"
+    },
+    "python_executable_is_embedded": true,
+    "torch_version": "2.7.1+cu128",
+    "nvidia_driver": "621.14",
+    "gpu": {
+      "cuda_available": true,
+      "torch_cuda_runtime": "12.8",
+      "gpu_name": "NVIDIA GeForce RTX 5050 Laptop GPU",
+      "compute_capability": "12.0",
+      "vram_total_gib": 7.93,
+      "vram_free_gib": 6.9,
+      "arch_list": [
+        "sm_50",
+        "sm_60",
+        "sm_61",
+        "sm_70",
+        "sm_75",
+        "sm_80",
+        "sm_86",
+        "sm_90",
+        "sm_100",
+        "sm_120"
+      ],
+      "arch_supported": true
+    },
+    "memory": {
+      "ram_total_gib": 31.61,
+      "ram_available_gib": 14.88
+    },
+    "disk_free_gib": 235.97,
+    "profile": {
+      "acestep_tier": "tier3",
+      "recommended_lm_model": "acestep-5Hz-lm-0.6B",
+      "offload_to_cpu_default": true,
+      "quantization_default": true
+    }
+  },
+  "settings": {
+    "dit_model": "acestep-v15-turbo",
+    "lm_model": null,
+    "lm_backend": "pt",
+    "device": "auto",
+    "offload_to_cpu": true,
+    "offload_dit_to_cpu": false,
+    "quantization": null,
+    "compile_model": false,
+    "use_flash_attention": false
+  },
+  "init_s": 9.751,
+  "runs": [
+    {
+      "case_id": "std-10s-nolm",
+      "warmup": true,
+      "success": true,
+      "wall_s": 4.224,
+      "audio_duration_s": 10.0,
+      "peak_vram_allocated_gib": 5.6,
+      "peak_vram_reserved_gib": 5.695,
+      "peak_process_ram_gib": 5.237,
+      "phases_s": {
+        "dit_encoder_time_cost": 0.038,
+        "dit_diffusion_time_cost": 0.589,
+        "dit_diffusion_per_step_time_cost": 0.074,
+        "dit_total_time_cost": 1.351,
+        "dit_offload_time_cost": 1.129,
+        "dit_vae_decode_time_cost": 0.725,
+        "pipeline_total_time": 1.351
+      },
+      "error": null,
+      "rtf": 0.422
+    },
+    {
+      "case_id": "std-30s-nolm",
+      "warmup": false,
+      "success": true,
+      "wall_s": 3.584,
+      "audio_duration_s": 30.0,
+      "peak_vram_allocated_gib": 5.764,
+      "peak_vram_reserved_gib": 5.781,
+      "peak_process_ram_gib": 5.237,
+      "phases_s": {
+        "dit_encoder_time_cost": 0.057,
+        "dit_diffusion_time_cost": 0.991,
+        "dit_diffusion_per_step_time_cost": 0.124,
+        "dit_total_time_cost": 2.582,
+        "dit_offload_time_cost": 1.055,
+        "dit_vae_decode_time_cost": 1.534,
+        "pipeline_total_time": 2.582
+      },
+      "error": null,
+      "rtf": 0.119
+    },
+    {
+      "case_id": "std-60s-nolm",
+      "warmup": false,
+      "success": true,
+      "wall_s": 5.378,
+      "audio_duration_s": 60.0,
+      "peak_vram_allocated_gib": 5.771,
+      "peak_vram_reserved_gib": 5.799,
+      "peak_process_ram_gib": 5.237,
+      "phases_s": {
+        "dit_encoder_time_cost": 0.076,
+        "dit_diffusion_time_cost": 1.319,
+        "dit_diffusion_per_step_time_cost": 0.165,
+        "dit_total_time_cost": 4.377,
+        "dit_offload_time_cost": 1.023,
+        "dit_vae_decode_time_cost": 2.982,
+        "pipeline_total_time": 4.377
+      },
+      "error": null,
+      "rtf": 0.09
+    },
+    {
+      "case_id": "std-120s-nolm",
+      "warmup": false,
+      "success": true,
+      "wall_s": 9.419,
+      "audio_duration_s": 120.0,
+      "peak_vram_allocated_gib": 5.781,
+      "peak_vram_reserved_gib": 5.797,
+      "peak_process_ram_gib": 5.237,
+      "phases_s": {
+        "dit_encoder_time_cost": 0.124,
+        "dit_diffusion_time_cost": 2.635,
+        "dit_diffusion_per_step_time_cost": 0.329,
+        "dit_total_time_cost": 8.274,
+        "dit_offload_time_cost": 1.069,
+        "dit_vae_decode_time_cost": 5.515,
+        "pipeline_total_time": 8.274
+      },
+      "error": null,
+      "rtf": 0.078
+    }
+  ]
+}

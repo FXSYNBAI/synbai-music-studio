@@ -1,0 +1,159 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-11-30T17:35:11Z",
+  "hardware": {
+    "schema_version": 1,
+    "platform": {
+      "os": "Windows",
+      "os_release": "10",
+      "os_version": "10.0.26300",
+      "machine": "AMD64",
+      "python_version": "3.11.9"
+    },
+    "python_executable_is_embedded": true,
+    "torch_version": "2.7.1+cu128",
+    "nvidia_driver": "621.14",
+    "gpu": {
+      "cuda_available": true,
+      "torch_cuda_runtime": "12.8",
+      "gpu_name": "NVIDIA GeForce RTX 5050 Laptop GPU",
+      "compute_capability": "12.0",
+      "vram_total_gib": 7.93,
+      "vram_free_gib": 6.9,
+      "arch_list": [
+        "sm_50",
+        "sm_60",
+        "sm_61",
+        "sm_70",
+        "sm_75",
+        "sm_80",
+        "sm_86",
+        "sm_90",
+        "sm_100",
+        "sm_120"
+      ],
+      "arch_supported": true
+    },
+    "memory": {
+      "ram_total_gib": 31.61,
+      "ram_available_gib": 14.78
+    },
+    "disk_free_gib": 235.96,
+    "profile": {
+      "acestep_tier": "tier3",
+      "recommended_lm_model": "acestep-5Hz-lm-0.6B",
+      "offload_to_cpu_default": true,
+      "quantization_default": true
+    }
+  },
+  "settings": {
+    "dit_model": "acestep-v15-turbo",
+    "lm_model": "acestep-5Hz-lm-0.6B",
+    "lm_backend": "pt",
+    "device": "auto",
+    "offload_to_cpu": false,
+    "offload_dit_to_cpu": false,
+    "quantization": "int8_weight_only",
+    "compile_model": true,
+    "use_flash_attention": false
+  },
+  "init_s": 41.946,
+  "runs": [
+    {
+      "case_id": "std-10s-lm",
+      "warmup": true,
+      "success": true,
+      "wall_s": 17.655,
+      "audio_duration_s": 10.0,
+      "peak_vram_allocated_gib": 5.658,
+      "peak_vram_reserved_gib": 6.83,
+      "peak_process_ram_gib": 5.237,
+      "phases_s": {
+        "lm_phase1_time": 12.127,
+        "lm_phase2_time": 3.194,
+        "lm_total_time": 15.321,
+        "dit_encoder_time_cost": 0.046,
+        "dit_diffusion_time_cost": 0.852,
+        "dit_diffusion_per_step_time_cost": 0.106,
+        "dit_total_time_cost": 1.346,
+        "dit_offload_time_cost": 0.0,
+        "dit_vae_decode_time_cost": 0.449,
+        "pipeline_total_time": 16.667
+      },
+      "error": null,
+      "rtf": 1.766
+    },
+    {
+      "case_id": "std-30s-lm",
+      "warmup": false,
+      "success": true,
+      "wall_s": 20.852,
+      "audio_duration_s": 30.0,
+      "peak_vram_allocated_gib": 5.659,
+      "peak_vram_reserved_gib": 5.916,
+      "peak_process_ram_gib": 5.237,
+      "phases_s": {
+        "lm_phase1_time": 9.275,
+        "lm_phase2_time": 8.798,
+        "lm_total_time": 18.073,
+        "dit_encoder_time_cost": 0.045,
+        "dit_diffusion_time_cost": 1.246,
+        "dit_diffusion_per_step_time_cost": 0.156,
+        "dit_total_time_cost": 2.504,
+        "dit_offload_time_cost": 0.0,
+        "dit_vae_decode_time_cost": 1.213,
+        "pipeline_total_time": 20.577
+      },
+      "error": null,
+      "rtf": 0.695
+    },
+    {
+      "case_id": "std-60s-lm",
+      "warmup": false,
+      "success": true,
+      "wall_s": 29.661,
+      "audio_duration_s": 60.0,
+      "peak_vram_allocated_gib": 5.66,
+      "peak_vram_reserved_gib": 6.018,
+      "peak_process_ram_gib": 5.237,
+      "phases_s": {
+        "lm_phase1_time": 7.644,
+        "lm_phase2_time": 17.479,
+        "lm_total_time": 25.122,
+        "dit_encoder_time_cost": 0.049,
+        "dit_diffusion_time_cost": 1.554,
+        "dit_diffusion_per_step_time_cost": 0.194,
+        "dit_total_time_cost": 4.18,
+        "dit_offload_time_cost": 0.0,
+        "dit_vae_decode_time_cost": 2.576,
+        "pipeline_total_time": 29.302
+      },
+      "error": null,
+      "rtf": 0.494
+    },
+    {
+      "case_id": "std-120s-lm",
+      "warmup": false,
+      "success": true,
+      "wall_s": 52.242,
+      "audio_duration_s": 120.0,
+      "peak_vram_allocated_gib": 5.663,
+      "peak_vram_reserved_gib": 5.98,
+      "peak_process_ram_gib": 5.237,
+      "phases_s": {
+        "lm_phase1_time": 9.047,
+        "lm_phase2_time": 34.78,
+        "lm_total_time": 43.827,
+        "dit_encoder_time_cost": 0.051,
+        "dit_diffusion_time_cost": 2.884,
+        "dit_diffusion_per_step_time_cost": 0.361,
+        "dit_total_time_cost": 7.898,
+        "dit_offload_time_cost": 0.0,
+        "dit_vae_decode_time_cost": 4.963,
+        "pipeline_total_time": 51.725
+      },
+      "error": null,
+      "rtf": 0.435
+    }
+  ]
+}

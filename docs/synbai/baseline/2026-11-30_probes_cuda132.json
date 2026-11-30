@@ -1,0 +1,49 @@
+{
+  "torch_version": "2.15.0+cu132",
+  "torch_cuda_runtime": "13.2",
+  "all_ok": true,
+  "probes": [
+    {
+      "name": "device",
+      "ok": true,
+      "detail": "NVIDIA GeForce RTX 5050 Laptop GPU sm_120, torch 2.15.0+cu132, cuda 13.2",
+      "seconds": 0.0312
+    },
+    {
+      "name": "kernel_sm",
+      "ok": true,
+      "detail": "elementwise kernel matches CPU",
+      "seconds": 0.1105
+    },
+    {
+      "name": "matmul_bf16",
+      "ok": true,
+      "detail": "rel_err=0.00288",
+      "seconds": 0.6221
+    },
+    {
+      "name": "matmul_fp16",
+      "ok": true,
+      "detail": "rel_err=0.00036",
+      "seconds": 3.5555
+    },
+    {
+      "name": "tf32",
+      "ok": true,
+      "detail": "rel_err=0.00029",
+      "seconds": 0.0007
+    },
+    {
+      "name": "sdpa_bf16",
+      "ok": true,
+      "detail": "rel_err=0.00363",
+      "seconds": 0.168
+    },
+    {
+      "name": "audio_save",
+      "ok": true,
+      "detail": "wav:48000, flac:48000",
+      "seconds": 0.2398
+    }
+  ]
+}

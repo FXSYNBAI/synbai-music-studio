@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-11-30T17:25:48Z",
+  "hardware": {
+    "schema_version": 1,
+    "platform": {
+      "os": "Windows",
+      "os_release": "10",
+      "os_version": "10.0.26300",
+      "machine": "AMD64",
+      "python_version": "3.11.9"
+    },
+    "python_executable_is_embedded": false,
+    "torch_version": "2.15.0+cu132",
+    "nvidia_driver": "621.14",
+    "gpu": {
+      "cuda_available": true,
+      "torch_cuda_runtime": "13.2",
+      "gpu_name": "NVIDIA GeForce RTX 5050 Laptop GPU",
+      "compute_capability": "12.0",
+      "vram_total_gib": 7.93,
+      "vram_free_gib": 6.9,
+      "arch_list": [
+        "sm_75",
+        "sm_80",
+        "sm_86",
+        "sm_90",
+        "sm_100",
+        "sm_120"
+      ],
+      "arch_supported": true
+    },
+    "memory": {
+      "ram_total_gib": 31.61,
+      "ram_available_gib": 13.81
+    },
+    "disk_free_gib": 236.07,
+    "profile": {
+      "acestep_tier": "tier3",
+      "recommended_lm_model": "acestep-5Hz-lm-0.6B",
+      "offload_to_cpu_default": true,
+      "quantization_default": true
+    }
+  },
+  "settings": {
+    "dit_model": "acestep-v15-turbo",
+    "lm_model": null,
+    "lm_backend": "pt",
+    "device": "auto",
+    "offload_to_cpu": true,
+    "offload_dit_to_cpu": true,
+    "quantization": null,
+    "compile_model": false,
+    "use_flash_attention": false
+  },
+  "init_s": 7.641,
+  "runs": [
+    {
+      "case_id": "std-10s-nolm",
+      "warmup": true,
+      "success": true,
+      "wall_s": 15.419,
+      "audio_duration_s": 10.0,
+      "peak_vram_allocated_gib": 4.534,
+      "peak_vram_reserved_gib": 4.588,
+      "peak_process_ram_gib": 8.496,
+      "phases_s": {
+        "dit_encoder_time_cost": 0.041,
+        "dit_diffusion_time_cost": 1.953,
+        "dit_diffusion_per_step_time_cost": 0.244,
+        "dit_total_time_cost": 2.716,
+        "dit_offload_time_cost": 9.247,
+        "dit_vae_decode_time_cost": 0.722,
+        "pipeline_total_time": 2.716
+      },
+      "error": null,
+      "rtf": 1.542
+    },
+    {
+      "case_id": "std-30s-nolm",
+      "warmup": false,
+      "success": true,
+      "wall_s": 6.298,
+      "audio_duration_s": 30.0,
+      "peak_vram_allocated_gib": 4.702,
+      "peak_vram_reserved_gib": 4.76,
+      "peak_process_ram_gib": 8.541,
+      "phases_s": {
+        "dit_encoder_time_cost": 0.053,
+        "dit_diffusion_time_cost": 0.968,
+        "dit_diffusion_per_step_time_cost": 0.121,
+        "dit_total_time_cost": 2.522,
+        "dit_offload_time_cost": 3.967,
+        "dit_vae_decode_time_cost": 1.502,
+        "pipeline_total_time": 2.522
+      },
+      "error": null,
+      "rtf": 0.21
+    },
+    {
+      "case_id": "std-60s-nolm",
+      "warmup": false,
+      "success": true,
+      "wall_s": 8.009,
+      "audio_duration_s": 60.0,
+      "peak_vram_allocated_gib": 4.745,
+      "peak_vram_reserved_gib": 4.852,
+      "peak_process_ram_gib": 8.545,
+      "phases_s": {
+        "dit_encoder_time_cost": 0.079,
+        "dit_diffusion_time_cost": 1.564,
+        "dit_diffusion_per_step_time_cost": 0.195,
+        "dit_total_time_cost": 4.391,
+        "dit_offload_time_cost": 3.761,
+        "dit_vae_decode_time_cost": 2.748,
+        "pipeline_total_time": 4.391
+      },
+      "error": null,
+      "rtf": 0.133
+    },
+    {
+      "case_id": "std-120s-nolm",
+      "warmup": false,
+      "success": true,
+      "wall_s": 11.64,
+      "audio_duration_s": 120.0,
+      "peak_vram_allocated_gib": 4.84,
+      "peak_vram_reserved_gib": 5.01,
+      "peak_process_ram_gib": 8.638,
+      "phases_s": {
+        "dit_encoder_time_cost": 0.132,
+        "dit_diffusion_time_cost": 2.809,
+        "dit_diffusion_per_step_time_cost": 0.351,
+        "dit_total_time_cost": 8.166,
+        "dit_offload_time_cost": 3.628,
+        "dit_vae_decode_time_cost": 5.225,
+        "pipeline_total_time": 8.166
+      },
+      "error": null,
+      "rtf": 0.097
+    }
+  ]
+}

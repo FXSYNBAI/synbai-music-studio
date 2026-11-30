@@ -1,0 +1,74 @@
+"""Build the full Synbai UI by composing the proven ACE-Step interface."""
+
+from __future__ import annotations
+
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Dict, Iterator, Optional
+
+import gradio as gr
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+
+@contextmanager
+def synbai_branding(language: str = "en") -> Iterator[None]:
+    """Temporarily brand ACE-Step translations while its UI is constructed."""
+    from acestep.ui.gradio.i18n import get_i18n
+
+    i18n = get_i18n(language)
+    translations = i18n.translations.setdefault(language, {})
+    app_text = translations.setdefault("app", {})
+    previous: Dict[str, Optional[str]] = {
+        key: app_text.get(key) for key in ("title", "subtitle")
+    }
+    app_text.update(
+        {
+            "title": "Synbai Music Studio",
+            "subtitle": "Full local AI music creation, editing, stems, and training",
+        }
+    )
+    try:
+        yield
+    finally:
+        for key, value in previous.items():
+            if value is None:
+                app_text.pop(key, None)
+            else:
+                app_text[key] = value
+
+
+def default_init_params(language: str = "en") -> dict:
+    """Return non-initializing UI defaults with hardware-aware constraints."""
+    from acestep.gpu_config import get_gpu_config
+
+    output_dir = PROJECT_ROOT / "gradio_outputs"
+    output_dir.mkdir(parents=True, exist_ok=True)
+    return {
+        "gpu_config": get_gpu_config(),
+        "language": language,
+        "output_dir": str(output_dir).replace("\\", "/"),
+        "default_batch_size": 1,
+        "service_mode": False,
+    }
+
+
+def create_full_app(
+    language: str = "en",
+    init_params: Optional[dict] = None,
+) -> gr.Blocks:
+    """Create the branded full-capability UI using original handlers/events."""
+    from acestep.dataset_handler import DatasetHandler
+    from acestep.handler import AceStepHandler
+    from acestep.llm_inference import LLMHandler
+    from acestep.ui.gradio import create_gradio_interface
+
+    params = init_params or default_init_params(language)
+    with synbai_branding(language):
+        return create_gradio_interface(
+            AceStepHandler(),
+            LLMHandler(),
+            DatasetHandler(),
+            init_params=params,
+            language=language,
+        )
