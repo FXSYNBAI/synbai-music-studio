@@ -21,6 +21,7 @@ loguru>=0.7.3
 vector-quantize-pytorch>=1.27.15
 torchao
 toml
+cryptography>=44.0.0
 pyyaml
 psutil
 huggingface_hub

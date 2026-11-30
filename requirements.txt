@@ -35,6 +35,7 @@ vector-quantize-pytorch>=1.27.15
 torchcodec>=0.9.1; platform_machine != 'aarch64'
 torchao
 toml
+cryptography>=44.0.0
 modelscope
 
 # Training dependencies (required for LoRA/LoKr training)

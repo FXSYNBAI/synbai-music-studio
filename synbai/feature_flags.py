@@ -31,3 +31,6 @@ ENABLE_BATCH: bool = _env_bool("SYNBAI_ENABLE_BATCH")
 
 ENABLE_BASE_MODELS: bool = _env_bool("SYNBAI_ENABLE_BASE_MODELS")
 """Show base/SFT model options (extract, lego, complete modes)."""
+
+ENABLE_LICENSING: bool = _env_bool("SYNBAI_ENABLE_LICENSING")
+"""Enable the experimental entitlement client; disabled until live review."""

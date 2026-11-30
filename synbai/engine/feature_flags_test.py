@@ -19,6 +19,7 @@ class FeatureFlagsTests(unittest.TestCase):
             self.assertFalse(ff.ENABLE_CUSTOM_PROFILE)
             self.assertFalse(ff.ENABLE_BATCH)
             self.assertFalse(ff.ENABLE_BASE_MODELS)
+            self.assertFalse(ff.ENABLE_LICENSING)
 
     def test_env_var_enables_flag(self):
         """Setting SYNBAI_SHOW_ADVANCED=1 enables it."""
