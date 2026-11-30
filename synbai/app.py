@@ -22,6 +22,7 @@ from synbai.models.settings import default_settings_path
 from synbai.ui.full_app import create_full_app
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+LOGO_PATH = PROJECT_ROOT / "synbai" / "assets" / "synbai-logo-512x512.png"
 _CSS = ".synbai-header { text-align: center; padding: 1rem 0 0.5rem; }"
 
 
@@ -79,6 +80,7 @@ def main() -> None:
         server_port=args.port,
         share=args.share,
         show_error=True,
+        favicon_path=str(LOGO_PATH),
         allowed_paths=[str(output_dir)],
     )
 

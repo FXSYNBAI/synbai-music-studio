@@ -240,6 +240,8 @@ issues/
 PortableGit/
 proxy_config.txt
 gradio_outputs/
+packaging/windows/launcher/bin/
+packaging/windows/launcher/obj/
 acestep/third_parts/vllm/
 test_lora_scale_fix.py
 lokr_output/

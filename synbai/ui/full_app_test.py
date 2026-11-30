@@ -3,7 +3,7 @@
 import unittest
 from unittest import mock
 
-from synbai.ui.full_app import synbai_branding
+from synbai.ui.full_app import LOGO_PATH, apply_logo, synbai_branding
 
 
 class BrandingTests(unittest.TestCase):
@@ -30,17 +30,26 @@ class BrandingTests(unittest.TestCase):
                 raise RuntimeError("boom")
         self.assertEqual(i18n.t("app.subtitle"), original)
 
+    def test_exact_logo_is_embedded_in_header_css(self):
+        """Use the committed original PNG without changing UI wiring."""
+        app = mock.MagicMock(css=".existing {}")
+        self.assertIs(apply_logo(app), app)
+        self.assertIn(".main-header::before", app.css)
+        self.assertIn("data:image/png;base64,", app.css)
+        self.assertTrue(LOGO_PATH.is_file())
+
 
 class FullAppWiringTests(unittest.TestCase):
     """The facade delegates to the original full UI with real handlers."""
 
     @mock.patch("synbai.ui.about.add_about_section", side_effect=lambda app: app)
+    @mock.patch("synbai.ui.full_app.apply_logo", side_effect=lambda app: app)
     @mock.patch("acestep.ui.gradio.create_gradio_interface")
     @mock.patch("acestep.dataset_handler.DatasetHandler")
     @mock.patch("acestep.llm_inference.LLMHandler")
     @mock.patch("acestep.handler.AceStepHandler")
     def test_full_builder_receives_all_handlers(
-        self, dit, lm, dataset, builder, add_about
+        self, dit, lm, dataset, builder, apply_brand, add_about
     ):
         """Generation, LM, dataset, results, and training share original wiring."""
         from synbai.ui.full_app import create_full_app
@@ -57,6 +66,7 @@ class FullAppWiringTests(unittest.TestCase):
             language="en",
         )
         add_about.assert_called_once_with(expected)
+        apply_brand.assert_called_once_with(expected)
 
 
 if __name__ == "__main__":

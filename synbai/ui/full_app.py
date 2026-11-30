@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Dict, Iterator, Optional
@@ -9,6 +10,24 @@ from typing import Dict, Iterator, Optional
 import gradio as gr
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
+LOGO_PATH = PROJECT_ROOT / "synbai" / "assets" / "synbai-logo-512x512.png"
+
+
+def apply_logo(app: gr.Blocks) -> gr.Blocks:
+    """Display the exact supplied PNG above the existing main UI header."""
+    encoded = base64.b64encode(LOGO_PATH.read_bytes()).decode("ascii")
+    logo_css = f"""
+    .main-header::before {{
+        background: url('data:image/png;base64,{encoded}') center/contain no-repeat;
+        content: '';
+        display: block;
+        height: 112px;
+        margin: 0 auto 0.5rem;
+        width: 112px;
+    }}
+    """
+    app.css = f"{getattr(app, 'css', '') or ''}\n{logo_css}"
+    return app
 
 
 @contextmanager
@@ -73,4 +92,4 @@ def create_full_app(
             init_params=params,
             language=language,
         )
-    return add_about_section(app)
+    return add_about_section(apply_logo(app))
