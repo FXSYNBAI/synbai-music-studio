@@ -62,13 +62,15 @@ def create_full_app(
     from acestep.handler import AceStepHandler
     from acestep.llm_inference import LLMHandler
     from acestep.ui.gradio import create_gradio_interface
+    from synbai.ui.about import add_about_section
 
     params = init_params or default_init_params(language)
     with synbai_branding(language):
-        return create_gradio_interface(
+        app = create_gradio_interface(
             AceStepHandler(),
             LLMHandler(),
             DatasetHandler(),
             init_params=params,
             language=language,
         )
+    return add_about_section(app)

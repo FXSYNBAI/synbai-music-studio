@@ -34,11 +34,14 @@ class BrandingTests(unittest.TestCase):
 class FullAppWiringTests(unittest.TestCase):
     """The facade delegates to the original full UI with real handlers."""
 
+    @mock.patch("synbai.ui.about.add_about_section", side_effect=lambda app: app)
     @mock.patch("acestep.ui.gradio.create_gradio_interface")
     @mock.patch("acestep.dataset_handler.DatasetHandler")
     @mock.patch("acestep.llm_inference.LLMHandler")
     @mock.patch("acestep.handler.AceStepHandler")
-    def test_full_builder_receives_all_handlers(self, dit, lm, dataset, builder):
+    def test_full_builder_receives_all_handlers(
+        self, dit, lm, dataset, builder, add_about
+    ):
         """Generation, LM, dataset, results, and training share original wiring."""
         from synbai.ui.full_app import create_full_app
 
@@ -53,6 +56,7 @@ class FullAppWiringTests(unittest.TestCase):
             init_params={"service_mode": False},
             language="en",
         )
+        add_about.assert_called_once_with(expected)
 
 
 if __name__ == "__main__":
