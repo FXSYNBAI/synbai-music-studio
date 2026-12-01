@@ -19,6 +19,13 @@ internal sealed class MainForm : Form
     private readonly WebView2 _pythonWebView = new() { Dock = DockStyle.Fill };
     private readonly WebView2 _cppWebView = new() { Dock = DockStyle.Fill };
     private readonly Panel _startupPanel = new() { Dock = DockStyle.Fill };
+    private readonly Button _downloadButton = new()
+    {
+        Text = "Descarcă modele / workflow",
+        AutoSize = true,
+        Anchor = AnchorStyles.Top | AnchorStyles.Right,
+        Margin = new Padding(8)
+    };
     private readonly Label _statusLabel = new()
     {
         AutoSize = true,
@@ -53,11 +60,24 @@ internal sealed class MainForm : Form
         cppTab.Controls.Add(_cppWebView);
         _tabs.TabPages.Add(pythonTab);
         _tabs.TabPages.Add(cppTab);
+        Panel toolbar = new() { Dock = DockStyle.Top, Height = 44, Padding = new Padding(8), BackColor = Color.FromArgb(238, 241, 247) };
+        _downloadButton.Click += (_, _) => OpenModelDownloadPage();
+        toolbar.Controls.Add(_downloadButton);
+        _tabs.Controls.Add(toolbar);
         Controls.Add(_tabs);
         Controls.Add(_startupPanel);
 
         Shown += async (_, _) => await StartDesktopAsync();
         FormClosing += (_, _) => StopBackend();
+    }
+
+    private static void OpenModelDownloadPage()
+    {
+        Process.Start(new ProcessStartInfo
+        {
+            FileName = "https://civitai.com/models/2370592/ace-step-15-xl-song-lyrics-album-cover-video-publisher-all-in-one-workflow",
+            UseShellExecute = true
+        });
     }
 
     private async Task StartDesktopAsync()
