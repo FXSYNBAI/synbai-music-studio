@@ -7,11 +7,12 @@ namespace Synbai.Launcher;
 /// <summary>Downloads, verifies, validates, and installs the full application archive.</summary>
 internal static class ApplicationArchiveInstaller
 {
+    internal sealed record InstallProgress(string Phase, long Bytes, long? TotalBytes, double BytesPerSecond);
     private const long MaxArchiveBytes = 20L * 1024 * 1024 * 1024;
     private const long MaxExpandedBytes = 20L * 1024 * 1024 * 1024;
     private const int MaxEntries = 100_000;
 
-    public static async Task InstallAsync(BootstrapConfig config, string destination)
+    public static async Task InstallAsync(BootstrapConfig config, string destination, IProgress<InstallProgress>? progress = null, CancellationToken cancellationToken = default)
     {
         ValidateConfig(config);
         string work = Path.Combine(Path.GetTempPath(), "SynbaiMusic-" + Guid.NewGuid().ToString("N"));
@@ -20,9 +21,12 @@ internal static class ApplicationArchiveInstaller
         string stage = work + "-stage";
         try
         {
-            await DownloadAsync(new Uri(config.ApplicationArchiveUrl), partial);
+            progress?.Report(new("download", 0, null, 0));
+            await DownloadAsync(new Uri(config.ApplicationArchiveUrl), partial, progress, cancellationToken);
+            progress?.Report(new("verify", 0, null, 0));
             await VerifyHashAsync(partial, config.ApplicationArchiveSha256);
             File.Move(partial, archive);
+            progress?.Report(new("extract", 0, null, 0));
             ExtractSafely(archive, stage);
             EnsureLayout(stage);
             Directory.CreateDirectory(destination);
@@ -45,7 +49,7 @@ internal static class ApplicationArchiveInstaller
             throw new InvalidDataException("Arhiva aplicației necesită URL HTTPS public și SHA-256 valid.");
     }
 
-    private static async Task DownloadAsync(Uri uri, string target)
+    private static async Task DownloadAsync(Uri uri, string target, IProgress<InstallProgress>? progress, CancellationToken cancellationToken)
     {
         using HttpClient client = new(new HttpClientHandler { AllowAutoRedirect = false })
         { Timeout = TimeSpan.FromHours(4) };
@@ -55,11 +59,14 @@ internal static class ApplicationArchiveInstaller
         await using Stream input = await response.Content.ReadAsStreamAsync();
         await using FileStream output = File.Create(target);
         byte[] buffer = new byte[1024 * 1024]; long total = 0; int read;
-        while ((read = await input.ReadAsync(buffer)) > 0)
+        DateTime started = DateTime.UtcNow;
+        while ((read = await input.ReadAsync(buffer, cancellationToken)) > 0)
         {
             total += read;
             if (total > MaxArchiveBytes) throw new InvalidDataException("Arhiva depășește limita de download.");
             await output.WriteAsync(buffer.AsMemory(0, read));
+            double seconds = Math.Max(.001, (DateTime.UtcNow - started).TotalSeconds);
+            progress?.Report(new("download", total, length, total / seconds));
         }
         if (length is long expected && total != expected) throw new EndOfStreamException("Download incomplet.");
     }

@@ -109,10 +109,16 @@ internal static class Program
             "Instalare Synbai Music Studio", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
         if (consent != DialogResult.Yes) return;
 
+        string installRoot = ResolveInstallDirectory(config!);
+        using BootstrapProgressForm progress = new(config!, installRoot);
+        if (progress.ShowDialog() != DialogResult.OK)
+        {
+            if (progress.Error is not null)
+                MessageBox.Show(progress.Error.Message, "Instalarea a eșuat", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return;
+        }
         try
         {
-            string installRoot = ResolveInstallDirectory(config!);
-            ApplicationArchiveInstaller.InstallAsync(config!, installRoot).GetAwaiter().GetResult();
             string launcher = Path.Combine(installRoot, "SynbaiMusicStudio.exe");
             if (!File.Exists(launcher))
                 throw new FileNotFoundException("Pachetul descărcat nu conține launcherul SynbaiMusicStudio.exe.");
