@@ -137,7 +137,8 @@ internal static class ApplicationArchiveInstaller
         foreach (string file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
         {
             string relative = Path.GetRelativePath(source, file);
-            if (relative.Equals("bootstrap.json", StringComparison.OrdinalIgnoreCase)) continue;
+            if (relative.Equals("bootstrap.json", StringComparison.OrdinalIgnoreCase)
+                || relative.Equals("SynbaiMusicStudio.exe", StringComparison.OrdinalIgnoreCase)) continue;
             string target = Path.Combine(destination, relative);
             Directory.CreateDirectory(Path.GetDirectoryName(target)!); File.Copy(file, target, true);
         }
