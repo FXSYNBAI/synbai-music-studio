@@ -115,7 +115,7 @@ internal static class Program
             && config.ApplicationArchiveSha256 is { Length: 64 }
             && config.ApplicationArchiveSha256.All(Uri.IsHexDigit)
             && (string.IsNullOrWhiteSpace(config.InstallDirectory)
-                || Path.IsPathFullyQualified(config.InstallDirectory));
+                || Path.IsPathFullyQualified(Environment.ExpandEnvironmentVariables(config.InstallDirectory)));
     }
 
     private static string ResolveInstallDirectory(BootstrapConfig config)
