@@ -1,0 +1,5 @@
+{
+  "payloadUrl": "https://downloads.daciavie.ro/releases/0.1.1/Synbai-Music-Studio-0.1.1-full.zip",
+  "payloadSha256": "05eb6dd5f877b1ab30fd3b421df2d01dd9752a6458410092554699c37c295b8a",
+  "installDirectory": "%LOCALAPPDATA%\\SynbaiMusicStudio"
+}

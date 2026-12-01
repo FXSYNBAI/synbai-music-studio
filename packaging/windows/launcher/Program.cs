@@ -1,10 +1,14 @@
 using System.Diagnostics;
+using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
 
 namespace Synbai.Launcher;
 
-internal sealed record BootstrapConfig(string RuntimeInstallerUrl, string RuntimeInstallerSha256);
+internal sealed record BootstrapConfig(
+    string PayloadUrl,
+    string PayloadSha256,
+    string InstallDirectory = "");
 
 internal static class Program
 {
@@ -77,14 +81,19 @@ internal static class Program
         }
 
         DialogResult consent = MessageBox.Show(
-            "Synbai Music Studio trebuie să descarce runtime-ul. Continui?",
-            "Instalare runtime", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            "Synbai Music Studio va descărca pachetul complet de pe server și îl va instala local. Continui?",
+            "Instalare Synbai Music Studio", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
         if (consent != DialogResult.Yes) return;
 
         try
         {
-            string installer = DownloadVerifiedAsync(config!).GetAwaiter().GetResult();
-            Start(installer, "", root);
+            string installRoot = ResolveInstallDirectory(config!);
+            string archive = DownloadVerifiedAsync(config!).GetAwaiter().GetResult();
+            ExtractVerifiedArchive(archive, installRoot);
+            string launcher = Path.Combine(installRoot, "SynbaiMusicStudio.exe");
+            if (!File.Exists(launcher))
+                throw new FileNotFoundException("Pachetul descărcat nu conține launcherul SynbaiMusicStudio.exe.");
+            Start(launcher, "", installRoot);
         }
         catch (Exception error)
         {
@@ -103,21 +112,61 @@ internal static class Program
     private static bool IsConfigured(BootstrapConfig? config)
     {
         return config is not null
-            && Uri.TryCreate(config.RuntimeInstallerUrl, UriKind.Absolute, out Uri? uri)
+            && Uri.TryCreate(config.PayloadUrl, UriKind.Absolute, out Uri? uri)
             && uri.Scheme == Uri.UriSchemeHttps
-            && config.RuntimeInstallerSha256 is { Length: 64 };
+            && config.PayloadSha256 is { Length: 64 }
+            && (string.IsNullOrWhiteSpace(config.InstallDirectory)
+                || Path.IsPathFullyQualified(config.InstallDirectory));
+    }
+
+    private static string ResolveInstallDirectory(BootstrapConfig config)
+    {
+        return string.IsNullOrWhiteSpace(config.InstallDirectory)
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "SynbaiMusicStudio")
+            : Environment.ExpandEnvironmentVariables(config.InstallDirectory);
     }
 
     private static async Task<string> DownloadVerifiedAsync(BootstrapConfig config)
     {
-        string target = Path.Combine(Path.GetTempPath(), "SynbaiRuntimeSetup.exe");
-        using HttpClient client = new();
-        byte[] content = await client.GetByteArrayAsync(config.RuntimeInstallerUrl);
-        string actual = Convert.ToHexString(SHA256.HashData(content));
-        if (!actual.Equals(config.RuntimeInstallerSha256, StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException("Verificarea SHA-256 a runtime-ului a eșuat.");
-        await File.WriteAllBytesAsync(target, content);
+        string target = Path.Combine(Path.GetTempPath(), $"SynbaiMusicStudio-{Guid.NewGuid():N}.zip");
+        using HttpClient client = new() { Timeout = TimeSpan.FromHours(2) };
+        using HttpResponseMessage response = await client.GetAsync(config.PayloadUrl,
+            HttpCompletionOption.ResponseHeadersRead);
+        response.EnsureSuccessStatusCode();
+        await using Stream input = await response.Content.ReadAsStreamAsync();
+        await using FileStream output = File.Create(target);
+        using IncrementalHash hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        byte[] buffer = new byte[1024 * 1024];
+        int read;
+        while ((read = await input.ReadAsync(buffer)) > 0)
+        {
+            await output.WriteAsync(buffer.AsMemory(0, read));
+            hash.AppendData(buffer, 0, read);
+        }
+        await output.FlushAsync();
+        string actual = Convert.ToHexString(hash.GetHashAndReset());
+        if (!actual.Equals(config.PayloadSha256, StringComparison.OrdinalIgnoreCase))
+        {
+            File.Delete(target);
+            throw new InvalidDataException("Verificarea SHA-256 a pachetului a eșuat.");
+        }
         return target;
+    }
+
+    private static void ExtractVerifiedArchive(string archivePath, string destination)
+    {
+        Directory.CreateDirectory(destination);
+        string fullDestination = Path.GetFullPath(destination) + Path.DirectorySeparatorChar;
+        using ZipArchive archive = ZipFile.OpenRead(archivePath);
+        foreach (ZipArchiveEntry entry in archive.Entries)
+        {
+            string target = Path.GetFullPath(Path.Combine(destination, entry.FullName));
+            if (!target.StartsWith(fullDestination, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("Arhiva conține o cale invalidă.");
+        }
+        ZipFile.ExtractToDirectory(archivePath, destination, overwriteFiles: true);
+        File.Delete(archivePath);
     }
 
     private static void Start(string fileName, string arguments, string workingDirectory)
