@@ -12,7 +12,12 @@ import time as time_module
 import gradio as gr
 from loguru import logger
 
-from acestep.inference import generate_music, GenerationParams, GenerationConfig
+from acestep.inference import (
+    generate_music,
+    GenerationConfig,
+    GenerationParams,
+    GenerationResult,
+)
 from acestep.audio_utils import save_audio
 from acestep.gpu_config import (
     get_global_gpu_config,
@@ -27,6 +32,8 @@ from acestep.ui.gradio.events.results.generation_info import (
 )
 from acestep.ui.gradio.events.results.scoring import calculate_score_handler
 from acestep.ui.gradio.events.results.lrc_utils import lrc_to_vtt_file
+from synbai.engine.gguf_api import GGUFClient
+from synbai.engine.gguf_request import UnsupportedGGUFRequest
 
 
 def generate_with_progress(
@@ -51,6 +58,7 @@ def generate_with_progress(
     latent_shift,
     latent_rescale,
     progress=gr.Progress(track_tqdm=True),
+    allow_gguf: bool = False,
 ):
     """Generate audio with progress tracking.
 
@@ -59,6 +67,9 @@ def generate_with_progress(
 
     Yields:
         Tuple of Gradio component updates for the 52-output generate event.
+
+    Compatible single-song text-to-music requests use the loopback GGUF API
+    when enabled; unsupported requests retain the Python generation path.
     """
     # GPU memory validation
     gpu_config = get_global_gpu_config()
@@ -150,7 +161,35 @@ def generate_with_progress(
         audio_format=audio_format,
     )
 
-    result = generate_music(dit_handler, llm_handler, params=gen_params, config=gen_config, progress=progress)
+    gguf_api_url = os.environ.get("ACESTEP_GGUF_API_URL")
+    if gguf_api_url and allow_gguf:
+        try:
+            result = GGUFClient(gguf_api_url).generate(
+                gen_params,
+                gen_config,
+                auto_score=auto_score,
+                auto_lrc=auto_lrc,
+                allow_gguf=allow_gguf,
+                progress=progress,
+            )
+            logger.info("[generate_with_progress] Routed compatible request to GGUF backend")
+        except UnsupportedGGUFRequest as error:
+            logger.info(f"[generate_with_progress] {error}; using Python backend")
+            result = generate_music(
+                dit_handler, llm_handler, params=gen_params, config=gen_config, progress=progress
+            )
+        except Exception as error:
+            logger.exception("GGUF generation failed")
+            result = GenerationResult(
+                audios=[],
+                status_message=f"GGUF generation failed: {error}",
+                success=False,
+                error=str(error),
+            )
+    else:
+        result = generate_music(
+            dit_handler, llm_handler, params=gen_params, config=gen_config, progress=progress
+        )
 
     audio_outputs = [None] * 8
     all_audio_paths: list = []

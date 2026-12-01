@@ -156,9 +156,15 @@ class InitServiceMixin:
         return None
 
     def _is_quantized_tensor(self, t):
-        """True if t is a torchao AffineQuantizedTensor (calling .to() on it can raise NotImplementedError)."""
+        """True if t is a torchao quantized tensor that must not be cast to a dtype."""
         if t is None:
             return False
+        try:
+            from torchao.quantization import Int8Tensor
+            if isinstance(t, Int8Tensor):
+                return True
+        except (ImportError, AttributeError):
+            pass
         cls = self._get_affine_quantized_tensor_class()
         if cls is None:
             return False
@@ -166,6 +172,13 @@ class InitServiceMixin:
 
     def _has_quantized_params(self, module):
         """True if module (or any submodule) has at least one AffineQuantizedTensor parameter."""
+        try:
+            from torchao.quantization import Int8Tensor
+            for _, param in module.named_parameters():
+                if param is not None and isinstance(param, Int8Tensor):
+                    return True
+        except (ImportError, AttributeError):
+            pass
         cls = self._get_affine_quantized_tensor_class()
         if cls is None:
             return False
@@ -266,7 +279,7 @@ class InitServiceMixin:
         # Method 1: Standard .to() call — works on newer torch where _apply uses swap_tensors
         try:
             model.to(target_device)
-            if dtype is not None:
+            if dtype is not None and not self._has_quantized_params(model):
                 model.to(dtype)
         except NotImplementedError:
             # Older torch: Module._apply calls _has_compatible_shallow_copy_type which is

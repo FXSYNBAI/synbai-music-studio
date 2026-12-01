@@ -27,6 +27,20 @@ and clean uninstall, but it is not claimed complete in this stage.
 
 - Installs under `%LOCALAPPDATA%\Programs\Synbai Music Studio`; no elevation.
 - Bootstrap payload contains launcher/updater/legal material only.
+- When the application source and Python runtime are present beside the
+  launcher, it owns the local server and hosts the complete Gradio UI in an
+  embedded WebView2 window; normal use does not open a separate browser.
+- When the pinned GGUF runtime and Turbo Q8_0 / LM 4B Q8_0 model files are
+  installed under `%LOCALAPPDATA%\SynbaiMusic`, the launcher starts the C++
+  server headlessly on loopback and passes its API URL to the full Gradio UI.
+  Compatible single-song text-to-music requests use GGUF; unsupported tasks or
+  parameters continue through the existing Python backend. The C++ WebUI is
+  not exposed as a second interface.
+- The desktop window opens maximized, remains resizable, and retains the UI's
+  normal page scrolling and zoom controls. Windows must have the Evergreen
+  WebView2 Runtime installed.
+- The current bootstrap payload does not include the application source or
+  Python runtime; packaging those components remains a separate release task.
 - Commercial compilation requires `legal/SYNBAI_EULA.txt`; the existing EULA
   draft is deliberately rejected until counsel approves a final document.
 - `-Developer` builds use a conspicuous `INTERNAL-UNSIGNED` filename and a

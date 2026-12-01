@@ -57,6 +57,18 @@ class InitServiceMixinTests(unittest.TestCase):
         self.assertIsInstance(moved, torch.nn.Parameter)
         self.assertTrue(moved.requires_grad)
 
+    def test_int8_tensor_is_not_converted_to_dtype(self):
+        host = _Host(project_root="K:/fake_root", device="cpu")
+        try:
+            from torchao.quantization import Int8WeightOnlyConfig, quantize_
+        except ImportError:
+            self.skipTest("torchao Int8Tensor API unavailable")
+
+        module = torch.nn.Linear(4, 4)
+        quantize_(module, Int8WeightOnlyConfig())
+        self.assertTrue(host._is_quantized_tensor(next(module.parameters())))
+        self.assertTrue(host._has_quantized_params(module))
+
     def test_get_available_checkpoints_returns_expected_list(self):
         host = _Host(project_root="K:/fake_root")
         with patch("os.path.exists", return_value=False):

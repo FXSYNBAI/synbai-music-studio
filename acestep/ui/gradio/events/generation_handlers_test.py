@@ -313,6 +313,12 @@ class LoadMetadataLmCodesTests(unittest.TestCase):
 class AutoCheckboxTests(unittest.TestCase):
     """Tests for optional-parameter Auto checkbox handler functions."""
 
+    def test_batch_size_one_shows_only_first_audio_column(self):
+        updates = generation_handlers.update_audio_components_visibility(1)
+        self.assertTrue(updates[0]["visible"])
+        for update in updates[1:]:
+            self.assertFalse(update["visible"])
+
     def test_on_auto_checkbox_change_checked_returns_default_and_non_interactive(self):
         """When Auto is checked, field should reset to default and become non-interactive."""
         result = generation_handlers.on_auto_checkbox_change(True, "bpm")
@@ -358,6 +364,25 @@ class AutoCheckboxTests(unittest.TestCase):
         self.assertEqual(result[7]["value"], "")       # time_signature
         self.assertEqual(result[8]["value"], "unknown") # vocal_language
         self.assertEqual(result[9]["value"], -1)       # audio_duration
+
+    def test_enable_manual_metadata_disables_all_auto_and_sets_defaults(self):
+        result = generation_handlers.enable_manual_metadata(
+            bpm=None,
+            key_scale="",
+            time_signature="",
+            vocal_language="unknown",
+            audio_duration=-1,
+        )
+        self.assertEqual(len(result), 10)
+        for i in range(5):
+            self.assertFalse(result[i]["value"])
+        self.assertEqual(result[5]["value"], 120)
+        self.assertEqual(result[6]["value"], "C minor")
+        self.assertEqual(result[7]["value"], "4")
+        self.assertEqual(result[8]["value"], "en")
+        self.assertEqual(result[9]["value"], 120.0)
+        for i in range(5, 10):
+            self.assertTrue(result[i]["interactive"])
 
     def test_uncheck_auto_for_populated_fields_all_default(self):
         """When all fields have default values, all auto checkboxes should stay checked."""

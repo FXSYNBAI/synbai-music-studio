@@ -166,6 +166,29 @@ def setup_event_handlers(demo, dit_handler, llm_handler, dataset_handler, datase
         ],
     )
 
+    generation_section["enable_manual_metadata_btn"].click(
+        fn=gen_h.enable_manual_metadata,
+        inputs=[
+            generation_section["bpm"],
+            generation_section["key_scale"],
+            generation_section["time_signature"],
+            generation_section["vocal_language"],
+            generation_section["audio_duration"],
+        ],
+        outputs=[
+            generation_section["bpm_auto"],
+            generation_section["key_auto"],
+            generation_section["timesig_auto"],
+            generation_section["vocal_lang_auto"],
+            generation_section["duration_auto"],
+            generation_section["bpm"],
+            generation_section["key_scale"],
+            generation_section["time_signature"],
+            generation_section["vocal_language"],
+            generation_section["audio_duration"],
+        ],
+    )
+
     # ========== UI Visibility Updates ==========
     generation_section["init_llm_checkbox"].change(
         fn=gen_h.update_negative_prompt_visibility,

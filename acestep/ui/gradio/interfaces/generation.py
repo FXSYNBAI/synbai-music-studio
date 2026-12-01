@@ -15,6 +15,8 @@ from acestep.constants import (
     GENERATION_MODES_TURBO,
     GENERATION_MODES_BASE,
     MODE_TO_TASK_TYPE,
+    VALID_KEYSCALES,
+    DEFAULT_KEYSCALE,
 )
 from acestep.ui.gradio.i18n import t
 from acestep.ui.gradio.help_content import create_help_button
@@ -347,7 +349,8 @@ def create_advanced_settings_section(dit_handler, llm_handler, init_params=None,
                     info=t("generation.inference_steps_info"), elem_classes=["has-info-container"],
                 )
                 guidance_scale = gr.Slider(
-                    minimum=1.0, maximum=15.0, value=7.0, step=0.1,
+                    minimum=1.0, maximum=15.0,
+                    value=1.0 if init_params.get("gguf_api_url") else 7.0, step=0.1,
                     label=t("generation.guidance_scale_label"),
                     info=t("generation.guidance_scale_info"), elem_classes=["has-info-container"],
                     visible=_ui_config["guidance_scale_visible"],
@@ -746,7 +749,15 @@ def create_generation_tab_section(dit_handler, llm_handler, init_params=None, la
         with gr.Accordion(t("generation.optional_params"), open=False, visible=True, elem_classes=["has-info-container"]) as optional_params_accordion:
             with gr.Row():
                 bpm = gr.Number(label=t("generation.bpm_label"), value=None, step=1, info=t("generation.bpm_info"), elem_classes=["has-info-container"], interactive=False)
-                key_scale = gr.Textbox(label=t("generation.keyscale_label"), placeholder=t("generation.keyscale_placeholder"), value="", info=t("generation.keyscale_info"), elem_classes=["has-info-container"], interactive=False)
+                key_scale = gr.Dropdown(
+                    choices=sorted(VALID_KEYSCALES),
+                    value=DEFAULT_KEYSCALE,
+                    label=t("generation.keyscale_label"),
+                    info=t("generation.keyscale_info"),
+                    allow_custom_value=True,
+                    elem_classes=["has-info-container"],
+                    interactive=True,
+                )
                 time_signature = gr.Dropdown(choices=["", "2", "3", "4", "6", "N/A"], value="", label=t("generation.timesig_label"), allow_custom_value=True, info=t("generation.timesig_info"), elem_classes=["has-info-container"], interactive=False)
                 vocal_language = gr.Dropdown(
                     choices=[(lang if lang != "unknown" else "Instrumental / auto", lang) for lang in VALID_LANGUAGES], value="unknown",
@@ -758,7 +769,7 @@ def create_generation_tab_section(dit_handler, llm_handler, init_params=None, la
                 )
             with gr.Row(elem_classes=["auto-toggles-row"]):
                 bpm_auto = gr.Checkbox(label=t("generation.bpm_auto_label"), value=True, container=False, elem_classes=["auto-toggle"])
-                key_auto = gr.Checkbox(label=t("generation.key_auto_label"), value=True, container=False, elem_classes=["auto-toggle"])
+                key_auto = gr.Checkbox(label=t("generation.key_auto_label"), value=False, container=False, elem_classes=["auto-toggle"])
                 timesig_auto = gr.Checkbox(label=t("generation.timesig_auto_label"), value=True, container=False, elem_classes=["auto-toggle"])
                 vocal_lang_auto = gr.Checkbox(label=t("generation.vocal_lang_auto_label"), value=True, container=False, elem_classes=["auto-toggle"])
             with gr.Row():
@@ -777,13 +788,24 @@ def create_generation_tab_section(dit_handler, llm_handler, init_params=None, la
             with gr.Row(elem_classes=["auto-toggles-row"]):
                 duration_auto = gr.Checkbox(label=t("generation.duration_auto_label"), value=True, container=False, elem_classes=["auto-toggle"])
                 gr.HTML("<span></span>")  # spacer to align with batch_size column
-            reset_all_auto_btn = gr.Button(t("generation.reset_all_auto"), variant="secondary", size="sm")
+            with gr.Row():
+                enable_manual_metadata_btn = gr.Button(t("generation.enable_manual_metadata"), variant="primary", size="sm")
+                reset_all_auto_btn = gr.Button(t("generation.reset_all_auto"), variant="secondary", size="sm")
 
         # --- Generate Button Row (hidden in Simple mode) ---
-        generate_btn_interactive = init_params.get('enable_generate', False) if service_pre_initialized else False
+        gguf_api_available = bool(init_params.get("gguf_api_url"))
+        generate_btn_interactive = (
+            (init_params.get('enable_generate', False) if service_pre_initialized else False)
+            or gguf_api_available
+        )
         with gr.Row(equal_height=True, visible=True) as generate_btn_row:
             with gr.Column(scale=1, variant="compact"):
-                think_checkbox = gr.Checkbox(label=t("generation.think_label"), value=lm_initialized, scale=1, interactive=lm_initialized)
+                think_checkbox = gr.Checkbox(
+                    label=t("generation.think_label"),
+                    value=lm_initialized or gguf_api_available,
+                    scale=1,
+                    interactive=lm_initialized or gguf_api_available,
+                )
                 auto_score = gr.Checkbox(label=t("generation.auto_score_label"), value=False, scale=1, interactive=not service_mode)
             with gr.Column(scale=18):
                 generate_btn = gr.Button(t("generation.generate_btn"), variant="primary", size="lg", interactive=generate_btn_interactive)
@@ -846,6 +868,7 @@ def create_generation_tab_section(dit_handler, llm_handler, init_params=None, la
         "timesig_auto": timesig_auto,
         "vocal_lang_auto": vocal_lang_auto,
         "duration_auto": duration_auto,
+        "enable_manual_metadata_btn": enable_manual_metadata_btn,
         "reset_all_auto_btn": reset_all_auto_btn,
         "think_checkbox": think_checkbox,
         "auto_score": auto_score,

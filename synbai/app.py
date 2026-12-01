@@ -79,6 +79,7 @@ def main() -> None:
         server_name=args.host,
         server_port=args.port,
         share=args.share,
+        inbrowser=False,
         show_error=True,
         favicon_path=str(LOGO_PATH),
         allowed_paths=[str(output_dir)],

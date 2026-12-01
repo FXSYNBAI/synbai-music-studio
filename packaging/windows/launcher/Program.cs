@@ -9,23 +9,69 @@ internal sealed record BootstrapConfig(string RuntimeInstallerUrl, string Runtim
 internal static class Program
 {
     [STAThread]
-    private static async Task Main()
+    private static void Main()
     {
         ApplicationConfiguration.Initialize();
-        string root = AppContext.BaseDirectory;
-        string python = Path.Combine(root, "runtime", "python.exe");
-        if (File.Exists(python))
+
+        using Mutex singleInstance = new(false, @"Local\SynbaiMusicStudio", out bool firstInstance);
+        if (!firstInstance)
         {
-            Start(python, "-m synbai.app", root);
+            MessageBox.Show("Synbai Music Studio este deja pornit.", "Synbai Music Studio",
+                MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
+        string? applicationRoot = FindApplicationRoot(AppContext.BaseDirectory);
+        if (applicationRoot is not null)
+        {
+            string python = FindPython(applicationRoot);
+            Application.Run(new MainForm(applicationRoot, python));
+            return;
+        }
+
+        RunBootstrapFallback();
+    }
+
+    private static string? FindApplicationRoot(string startDirectory)
+    {
+        DirectoryInfo? directory = new(startDirectory);
+        for (int depth = 0; directory is not null && depth < 10; depth++, directory = directory.Parent)
+        {
+            string appEntryPoint = Path.Combine(directory.FullName, "synbai", "app.py");
+            if (File.Exists(appEntryPoint) && TryFindPython(directory.FullName) is not null)
+                return directory.FullName;
+        }
+
+        return null;
+    }
+
+    private static string FindPython(string root)
+    {
+        return TryFindPython(root)
+            ?? throw new FileNotFoundException("Nu am găsit runtime-ul Python al aplicației.");
+    }
+
+    private static string? TryFindPython(string root)
+    {
+        string[] candidates =
+        [
+            Path.Combine(root, ".venv", "cu132", "Scripts", "python.exe"),
+            Path.Combine(root, ".venv", "Scripts", "python.exe"),
+            Path.Combine(root, "runtime", "python.exe"),
+            Path.Combine(root, "python_embeded", "python.exe"),
+        ];
+
+        return candidates.FirstOrDefault(File.Exists);
+    }
+
+    private static void RunBootstrapFallback()
+    {
+        string root = AppContext.BaseDirectory;
         BootstrapConfig? config = LoadConfig(Path.Combine(root, "bootstrap.json"));
         if (!IsConfigured(config))
         {
             MessageBox.Show(
-                "Runtime-ul SYNBAI nu este încă instalat. Acesta este un build intern; " +
-                "configurează bootstrap.json înainte de distribuție.",
+                "Runtime-ul SYNBAI nu este instalat sau pachetul aplicației este incomplet.",
                 "Synbai Music Studio", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
@@ -37,7 +83,7 @@ internal static class Program
 
         try
         {
-            string installer = await DownloadVerifiedAsync(config!);
+            string installer = DownloadVerifiedAsync(config!).GetAwaiter().GetResult();
             Start(installer, "", root);
         }
         catch (Exception error)
@@ -59,7 +105,7 @@ internal static class Program
         return config is not null
             && Uri.TryCreate(config.RuntimeInstallerUrl, UriKind.Absolute, out Uri? uri)
             && uri.Scheme == Uri.UriSchemeHttps
-            && config.RuntimeInstallerSha256.Length == 64;
+            && config.RuntimeInstallerSha256 is { Length: 64 };
     }
 
     private static async Task<string> DownloadVerifiedAsync(BootstrapConfig config)

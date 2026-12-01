@@ -215,7 +215,8 @@
     "timesig_auto_label": "משקל אוטו",
     "vocal_lang_auto_label": "שפה אוטו",
     "duration_auto_label": "אורך אוטו",
-    "reset_all_auto": "🔄 אפס הכל לאוטומטי"
+    "reset_all_auto": "אפס הכל לאוטומטי",
+    "enable_manual_metadata": "הכל ידני"
   },
   "results": {
     "title": "🎵 תוצאות",

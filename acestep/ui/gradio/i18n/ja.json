@@ -217,7 +217,8 @@
     "timesig_auto_label": "拍子 自動",
     "vocal_lang_auto_label": "言語 自動",
     "duration_auto_label": "長さ 自動",
-    "reset_all_auto": "🔄 すべて自動にリセット",
+    "reset_all_auto": "すべて自動にリセット",
+    "enable_manual_metadata": "すべて手動",
     "advanced_dit_params": "DiT 詳細パラメータ"
   },
   "results": {

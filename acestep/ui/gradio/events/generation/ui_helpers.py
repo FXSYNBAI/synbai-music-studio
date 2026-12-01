@@ -61,6 +61,28 @@ def reset_all_auto():
     )
 
 
+def enable_manual_metadata(bpm, key_scale, time_signature, vocal_language, audio_duration):
+    """Disable Auto for every optional metadata field and fill missing safe defaults."""
+    bpm_value = bpm if bpm is not None and bpm > 0 else 120
+    key_value = key_scale if key_scale and key_scale.strip() else "C minor"
+    time_value = time_signature if time_signature and time_signature.strip() else "4"
+    language_value = vocal_language if vocal_language not in (None, "", "unknown") else "en"
+    duration_value = audio_duration if audio_duration is not None and audio_duration > 0 else 120.0
+
+    return (
+        gr.update(value=False),
+        gr.update(value=False),
+        gr.update(value=False),
+        gr.update(value=False),
+        gr.update(value=False),
+        gr.update(value=bpm_value, interactive=True),
+        gr.update(value=key_value, interactive=True),
+        gr.update(value=time_value, interactive=True),
+        gr.update(value=language_value, interactive=True),
+        gr.update(value=duration_value, interactive=True),
+    )
+
+
 def uncheck_auto_for_populated_fields(bpm, key_scale, time_signature, vocal_language, audio_duration):
     """Uncheck Auto checkboxes for fields that were populated by external events.
 

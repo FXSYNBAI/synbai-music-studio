@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import os
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Dict, Iterator, Optional
@@ -69,6 +70,7 @@ def default_init_params(language: str = "en") -> dict:
         "output_dir": str(output_dir).replace("\\", "/"),
         "default_batch_size": 1,
         "service_mode": False,
+        "gguf_api_url": os.environ.get("ACESTEP_GGUF_API_URL"),
     }
 
 

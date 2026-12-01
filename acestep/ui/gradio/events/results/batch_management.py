@@ -53,6 +53,7 @@ def generate_with_batch_management(
 
     Yields progressive UI updates and, on completion, stores the batch
     results in *batch_queue* and updates navigation state.
+    Automatic background batches stay on the Python generation path.
     """
     generator = generate_with_progress(
         dit_handler, llm_handler,
@@ -70,6 +71,7 @@ def generate_with_batch_management(
         lm_batch_chunk_size,
         enable_normalization, normalization_db, latent_shift, latent_rescale,
         progress,
+        allow_gguf=not bool(autogen_checkbox),
     )
 
     final_result_from_inner = None

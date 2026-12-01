@@ -41,6 +41,8 @@ for note in KEYSCALE_NOTES:
         for mode in KEYSCALE_MODES:
             VALID_KEYSCALES.add(f"{note}{acc} {mode}")
 
+DEFAULT_KEYSCALE = "C minor"
+
 
 # ==============================================================================
 # Metadata Range Constants

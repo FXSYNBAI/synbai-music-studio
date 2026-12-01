@@ -115,7 +115,7 @@ def create_results_section(dit_handler) -> dict:
         with gr.Row():
             cols_1_4 = []
             for i in range(1, 5):
-                cols_1_4.append(_create_audio_column(i, visible=(i <= 2)))
+                cols_1_4.append(_create_audio_column(i, visible=(i == 1)))
         
         # Row 2: samples 5-8 (initially hidden)
         with gr.Row(visible=False) as audio_row_5_8:

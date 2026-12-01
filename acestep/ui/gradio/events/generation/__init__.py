@@ -48,6 +48,7 @@ from .ui_helpers import (
     update_negative_prompt_visibility,
     on_auto_checkbox_change,
     reset_all_auto,
+    enable_manual_metadata,
     uncheck_auto_for_populated_fields,
     update_audio_cover_strength_visibility,
     convert_src_audio_to_codes_wrapper,
