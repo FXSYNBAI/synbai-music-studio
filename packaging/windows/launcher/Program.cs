@@ -13,6 +13,20 @@ internal static class Program
     [STAThread]
     private static void Main()
     {
+        try
+        {
+            Run();
+        }
+        catch (Exception error)
+        {
+            string logPath = WriteLauncherLog(error);
+            MessageBox.Show($"Synbai Music Studio nu a putut porni.\n\n{error.Message}\n\nLog: {logPath}",
+                "Synbai Music Studio", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+    private static void Run()
+    {
         ApplicationConfiguration.Initialize();
 
         using Mutex singleInstance = new(false, @"Local\SynbaiMusicStudio", out bool firstInstance);
@@ -32,6 +46,17 @@ internal static class Program
         }
 
         RunBootstrapFallback();
+    }
+
+    private static string WriteLauncherLog(Exception error)
+    {
+        string directory = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "SynbaiMusic", "logs");
+        Directory.CreateDirectory(directory);
+        string path = Path.Combine(directory, "launcher.log");
+        File.AppendAllText(path, $"[{DateTimeOffset.Now:O}] {error}\n\n");
+        return path;
     }
 
     private static string? FindApplicationRoot(string startDirectory)
