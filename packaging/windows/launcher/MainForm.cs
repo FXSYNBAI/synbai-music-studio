@@ -15,7 +15,9 @@ internal sealed class MainForm : Form
     private readonly string _pythonPath;
     private readonly CancellationTokenSource _shutdown = new();
     private readonly object _logLock = new();
-    private readonly WebView2 _webView = new() { Dock = DockStyle.Fill, Visible = false };
+    private readonly TabControl _tabs = new() { Dock = DockStyle.Fill, Visible = false };
+    private readonly WebView2 _pythonWebView = new() { Dock = DockStyle.Fill };
+    private readonly WebView2 _cppWebView = new() { Dock = DockStyle.Fill };
     private readonly Panel _startupPanel = new() { Dock = DockStyle.Fill };
     private readonly Label _statusLabel = new()
     {
@@ -45,7 +47,13 @@ internal sealed class MainForm : Form
         _startupPanel.BackColor = Color.FromArgb(248, 249, 252);
         _startupPanel.Controls.Add(_statusLabel);
         _startupPanel.Resize += (_, _) => CenterStatusLabel();
-        Controls.Add(_webView);
+        TabPage pythonTab = new("Gradio / Python");
+        pythonTab.Controls.Add(_pythonWebView);
+        TabPage cppTab = new("ace-server C++ WebUI");
+        cppTab.Controls.Add(_cppWebView);
+        _tabs.TabPages.Add(pythonTab);
+        _tabs.TabPages.Add(cppTab);
+        Controls.Add(_tabs);
         Controls.Add(_startupPanel);
 
         Shown += async (_, _) => await StartDesktopAsync();
@@ -71,14 +79,23 @@ internal sealed class MainForm : Form
             SetStatus("Se încarcă interfața...");
             string webViewData = Path.Combine(localAppData, "SynbaiMusic", "WebView2");
             Directory.CreateDirectory(webViewData);
-            _webView.CreationProperties = new CoreWebView2CreationProperties
+            _pythonWebView.CreationProperties = new CoreWebView2CreationProperties
             {
                 UserDataFolder = webViewData
             };
-            await LoadWebViewAsync(_webView, new Uri($"http://127.0.0.1:{_port}/"));
+            _cppWebView.CreationProperties = new CoreWebView2CreationProperties
+            {
+                UserDataFolder = webViewData
+            };
+            await LoadWebViewAsync(_pythonWebView, new Uri($"http://127.0.0.1:{_port}/"));
+            if (_ggufPort is int cppPort)
+                await LoadWebViewAsync(_cppWebView, new Uri($"http://127.0.0.1:{cppPort}/"));
+            else
+                await ShowCppUnavailableAsync(_cppWebView);
 
             _startupPanel.Visible = false;
-            _webView.BringToFront();
+            _tabs.Visible = true;
+            _tabs.BringToFront();
         }
         catch (OperationCanceledException) when (_shutdown.IsCancellationRequested)
         {
@@ -97,8 +114,12 @@ internal sealed class MainForm : Form
         string localAppData,
         CancellationToken cancellationToken)
     {
-        string runtimeDirectory = Path.Combine(
+        string bundledRuntimeDirectory = Path.Combine(
+            _applicationRoot, "runtime", "acestep-cpp", "build", "Release");
+        string installedRuntimeDirectory = Path.Combine(
             localAppData, "SynbaiMusic", "runtime", "acestep-cpp", "build", "Release");
+        string runtimeDirectory = File.Exists(Path.Combine(bundledRuntimeDirectory, "ace-server.exe"))
+            ? bundledRuntimeDirectory : installedRuntimeDirectory;
         string executable = Path.Combine(runtimeDirectory, "ace-server.exe");
         string modelsDirectory = Path.Combine(
             localAppData, "SynbaiMusic", "models", "gguf-q8");
@@ -149,6 +170,17 @@ internal sealed class MainForm : Form
                 "GGUF backend unavailable", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return null;
         }
+    }
+
+    private static async Task ShowCppUnavailableAsync(WebView2 webView)
+    {
+        await webView.EnsureCoreWebView2Async();
+        webView.CoreWebView2.NavigateToString(
+            "<!doctype html><meta charset=\"utf-8\"><title>ace-server unavailable</title>" +
+            "<style>body{font:16px Segoe UI,sans-serif;margin:3rem;color:#242832}" +
+            "main{max-width:48rem;margin:auto}</style><main><h1>ace-server C++ WebUI</h1>" +
+            "<p>Motorul C++ sau modelele GGUF nu sunt instalate. Interfața Gradio / Python rămâne disponibilă în cealaltă filă.</p></main>");
+        webView.Visible = true;
     }
 
     private void StartGgufBackend(
