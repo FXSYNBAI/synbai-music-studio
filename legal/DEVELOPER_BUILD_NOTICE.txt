@@ -1,0 +1,4 @@
+SYNBAI MUSIC STUDIO - INTERNAL DEVELOPER BUILD
+
+This build is for internal testing only. It is unsigned, is not licensed for
+sale or public distribution, and is not a substitute for the final EULA.

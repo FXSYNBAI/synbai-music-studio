@@ -10,6 +10,9 @@ from typing import Optional
 class ProgressMixin:
     def _get_project_root(self) -> str:
         """Get project root directory path."""
+        data_root = os.environ.get("SYNBAI_DATA_ROOT")
+        if data_root:
+            return data_root
         current_file = os.path.abspath(__file__)
         return os.path.dirname(
             os.path.dirname(

@@ -90,7 +90,7 @@ def capture_current_params(
     score_scale, lm_batch_chunk_size,
     track_name, complete_track_classes,
     enable_normalization, normalization_db,
-    latent_shift, latent_rescale,
+    latent_shift, latent_rescale, binaural_enabled, binaural_frequencies,
 ):
     """Capture current UI parameters for next-batch generation.
 
@@ -146,6 +146,8 @@ def capture_current_params(
         "normalization_db": normalization_db,
         "latent_shift": latent_shift,
         "latent_rescale": latent_rescale,
+        "binaural_enabled": binaural_enabled,
+        "binaural_frequencies": list(binaural_frequencies or []),
     }
 
 
@@ -161,7 +163,7 @@ def restore_batch_parameters(current_batch_index, batch_queue):
     """
     if current_batch_index not in batch_queue:
         gr.Warning(t("messages.no_batch_data"))
-        return [gr.update()] * 20
+        return [gr.update()] * 26
 
     batch_data = batch_queue[current_batch_index]
     params = batch_data.get("generation_params", {})
@@ -189,6 +191,8 @@ def restore_batch_parameters(current_batch_index, batch_queue):
     normalization_db = params.get("normalization_db", -1.0)
     latent_shift = params.get("latent_shift", 0.0)
     latent_rescale = params.get("latent_rescale", 1.0)
+    binaural_enabled = params.get("binaural_enabled", False)
+    binaural_frequencies = params.get("binaural_frequencies", [528])
 
     stored_codes = batch_data.get("codes", "")
     if stored_codes:
@@ -206,4 +210,6 @@ def restore_batch_parameters(current_batch_index, batch_queue):
         track_name, complete_track_classes,
         enable_normalization, normalization_db,
         latent_shift, latent_rescale,
+        binaural_enabled,
+        binaural_frequencies,
     )

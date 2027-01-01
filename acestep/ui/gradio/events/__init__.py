@@ -927,6 +927,9 @@ def setup_event_handlers(demo, dit_handler, llm_handler, dataset_handler, datase
             generation_section["normalization_db"],
             generation_section["latent_shift"],
             generation_section["latent_rescale"],
+            generation_section["binaural_enabled"],
+            generation_section["binaural_frequencies"],
+            generation_section["harmony_progression"],
             generation_section["autogen_checkbox"],
             results_section["current_batch_index"],
             results_section["total_batches"],
@@ -1119,6 +1122,8 @@ def setup_event_handlers(demo, dit_handler, llm_handler, dataset_handler, datase
             generation_section["normalization_db"],
             generation_section["latent_shift"],
             generation_section["latent_rescale"],
+            generation_section["binaural_enabled"],
+            generation_section["binaural_frequencies"],
         ],
         outputs=[results_section["generation_params_state"]]
     ).then(
@@ -1230,6 +1235,8 @@ def setup_event_handlers(demo, dit_handler, llm_handler, dataset_handler, datase
             generation_section["normalization_db"],
             generation_section["latent_shift"],
             generation_section["latent_rescale"],
+            generation_section["binaural_enabled"],
+            generation_section["binaural_frequencies"],
         ]
     )
     

@@ -493,6 +493,21 @@ async def release_task(request: Request, authorization: Optional[str] = Header(N
             seeds=resolved_seeds,
             audio_format=get_param("audio_format", default="flac"),
         )
+        binaural_enabled = to_bool(
+            get_param("binaural_enabled", "binaural"), False
+        )
+        binaural_carriers = ()
+        if binaural_enabled:
+            from synbai.engine.binaural import parse_binaural_carriers
+
+            binaural_carriers = parse_binaural_carriers(
+                get_param("binaural_frequencies", default=[528])
+            )
+            if not binaural_carriers:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Select at least one binaural carrier frequency.",
+                )
 
         # Get output directory
         save_dir = os.path.join(DEFAULT_RESULTS_DIR, f"api_{int(time.time())}").replace("\\", "/")
@@ -509,6 +524,52 @@ async def release_task(request: Request, authorization: Optional[str] = Header(N
 
         if not result.success:
             raise HTTPException(status_code=500, detail=result.error or result.status_message)
+
+        if binaural_enabled:
+            from pathlib import Path
+
+            from acestep.audio_utils import AudioSaver
+            from synbai.engine.binaural import add_binaural_layer
+
+            audio_saver = AudioSaver(default_format=config.audio_format)
+            for audio in result.audios:
+                audio_path = audio.get("path")
+                audio_tensor = audio.get("tensor")
+                if not audio_path or audio_tensor is None:
+                    raise HTTPException(
+                        status_code=500,
+                        detail="Binaural processing could not access generated audio.",
+                    )
+
+                processed = add_binaural_layer(
+                    audio_tensor,
+                    audio.get("sample_rate", 48000),
+                    carriers_hz=binaural_carriers,
+                )
+                original_path = Path(audio_path)
+                temporary_path = original_path.with_name(
+                    f"{original_path.stem}.binaural-tmp{original_path.suffix}"
+                )
+                try:
+                    saved_path = audio_saver.save_audio(
+                        processed,
+                        temporary_path,
+                        sample_rate=audio.get("sample_rate", 48000),
+                        format=config.audio_format,
+                        channels_first=True,
+                    )
+                    os.replace(saved_path, original_path)
+                finally:
+                    if temporary_path.exists():
+                        temporary_path.unlink()
+
+                audio["tensor"] = processed
+                audio["path"] = str(original_path)
+                audio.setdefault("params", {})["binaural_layer"] = {
+                    "carriers_hz": list(binaural_carriers),
+                    "beat_hz": 6,
+                    "level_dbfs": -42,
+                }
 
         # Build result data with download URLs and per-audio metadata.
         # Each audio in result.audios carries a "params" dict from GenerationParams

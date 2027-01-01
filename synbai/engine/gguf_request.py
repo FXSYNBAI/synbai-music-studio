@@ -81,8 +81,9 @@ def build_gguf_request(
         "solver": "sde" if params.infer_method == "sde" else "euler",
         "lm_mode": "generate",
         "output_format": "wav16",
-        "synth_model": "acestep-v15-turbo-Q8_0",
-        "lm_model": "acestep-5Hz-lm-4B-Q8_0",
+        # ace-server indexes GGUF registry models by their complete filenames.
+        "synth_model": "acestep-v15-turbo-Q8_0.gguf",
+        "lm_model": "acestep-5Hz-lm-4B-Q8_0.gguf",
     }
 
 

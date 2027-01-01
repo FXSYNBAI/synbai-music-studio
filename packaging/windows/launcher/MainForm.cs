@@ -19,13 +19,6 @@ internal sealed class MainForm : Form
     private readonly WebView2 _pythonWebView = new() { Dock = DockStyle.Fill };
     private readonly WebView2 _cppWebView = new() { Dock = DockStyle.Fill };
     private readonly Panel _startupPanel = new() { Dock = DockStyle.Fill };
-    private readonly Button _downloadButton = new()
-    {
-        Text = "Descarcă modele / workflow",
-        AutoSize = true,
-        Anchor = AnchorStyles.Top | AnchorStyles.Right,
-        Margin = new Padding(8)
-    };
     private readonly Label _statusLabel = new()
     {
         AutoSize = true,
@@ -60,24 +53,11 @@ internal sealed class MainForm : Form
         cppTab.Controls.Add(_cppWebView);
         _tabs.TabPages.Add(pythonTab);
         _tabs.TabPages.Add(cppTab);
-        Panel toolbar = new() { Dock = DockStyle.Top, Height = 44, Padding = new Padding(8), BackColor = Color.FromArgb(238, 241, 247) };
-        _downloadButton.Click += (_, _) => OpenModelDownloadPage();
-        toolbar.Controls.Add(_downloadButton);
-        _tabs.Controls.Add(toolbar);
         Controls.Add(_tabs);
         Controls.Add(_startupPanel);
 
         Shown += async (_, _) => await StartDesktopAsync();
         FormClosing += (_, _) => StopBackend();
-    }
-
-    private static void OpenModelDownloadPage()
-    {
-        Process.Start(new ProcessStartInfo
-        {
-            FileName = "https://civitai.com/models/2370592/ace-step-15-xl-song-lyrics-album-cover-video-publisher-all-in-one-workflow",
-            UseShellExecute = true
-        });
     }
 
     private async Task StartDesktopAsync()
@@ -109,9 +89,13 @@ internal sealed class MainForm : Form
             };
             await LoadWebViewAsync(_pythonWebView, new Uri($"http://127.0.0.1:{_port}/"));
             if (_ggufPort is int cppPort)
+            {
                 await LoadWebViewAsync(_cppWebView, new Uri($"http://127.0.0.1:{cppPort}/"));
+            }
             else
+            {
                 await ShowCppUnavailableAsync(_cppWebView);
+            }
 
             _startupPanel.Visible = false;
             _tabs.Visible = true;
@@ -139,7 +123,8 @@ internal sealed class MainForm : Form
         string installedRuntimeDirectory = Path.Combine(
             localAppData, "SynbaiMusic", "runtime", "acestep-cpp", "build", "Release");
         string runtimeDirectory = File.Exists(Path.Combine(bundledRuntimeDirectory, "ace-server.exe"))
-            ? bundledRuntimeDirectory : installedRuntimeDirectory;
+            ? bundledRuntimeDirectory
+            : installedRuntimeDirectory;
         string executable = Path.Combine(runtimeDirectory, "ace-server.exe");
         string modelsDirectory = Path.Combine(
             localAppData, "SynbaiMusic", "models", "gguf-q8");
@@ -160,9 +145,6 @@ internal sealed class MainForm : Form
                 ? $"GGUF runtime not found: {executable}"
                 : $"GGUF model files missing: {string.Join(", ", missingModels)}";
             AppendLog(reason);
-            MessageBox.Show(
-                $"{reason}\n\nThe existing Python backend will remain available.\nLog: {_logPath}",
-                "GGUF backend unavailable", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return null;
         }
 
@@ -190,17 +172,6 @@ internal sealed class MainForm : Form
                 "GGUF backend unavailable", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return null;
         }
-    }
-
-    private static async Task ShowCppUnavailableAsync(WebView2 webView)
-    {
-        await webView.EnsureCoreWebView2Async();
-        webView.CoreWebView2.NavigateToString(
-            "<!doctype html><meta charset=\"utf-8\"><title>ace-server unavailable</title>" +
-            "<style>body{font:16px Segoe UI,sans-serif;margin:3rem;color:#242832}" +
-            "main{max-width:48rem;margin:auto}</style><main><h1>ace-server C++ WebUI</h1>" +
-            "<p>Motorul C++ sau modelele GGUF nu sunt instalate. Interfața Gradio / Python rămâne disponibilă în cealaltă filă.</p></main>");
-        webView.Visible = true;
     }
 
     private void StartGgufBackend(
@@ -242,6 +213,18 @@ internal sealed class MainForm : Form
         webView.Visible = true;
     }
 
+    private static async Task ShowCppUnavailableAsync(WebView2 webView)
+    {
+        await webView.EnsureCoreWebView2Async();
+        webView.CoreWebView2.NavigateToString(
+            "<!doctype html><meta charset=\"utf-8\"><title>ace-server unavailable</title>" +
+            "<style>body{font:16px Segoe UI,sans-serif;margin:3rem;color:#242832}" +
+            "main{max-width:48rem;margin:auto}</style><main><h1>ace-server C++ WebUI</h1>" +
+            "<p>The local C++ runtime or its required GGUF models are not installed. " +
+            "The Gradio / Python interface remains available in the other tab.</p></main>");
+        webView.Visible = true;
+    }
+
     private void InitializeLogging(string localAppData)
     {
         string logDirectory = Path.Combine(
@@ -273,6 +256,9 @@ internal sealed class MainForm : Form
         startInfo.ArgumentList.Add("--port");
         startInfo.ArgumentList.Add(_port.ToString());
         startInfo.Environment.Remove("ACESTEP_GGUF_API_URL");
+        string dataRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SynbaiMusic");
+        Directory.CreateDirectory(dataRoot);
+        startInfo.Environment["SYNBAI_DATA_ROOT"] = dataRoot;
         if (ggufApiUrl is not null)
             startInfo.Environment["ACESTEP_GGUF_API_URL"] = ggufApiUrl;
 

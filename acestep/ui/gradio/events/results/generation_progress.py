@@ -34,6 +34,7 @@ from acestep.ui.gradio.events.results.scoring import calculate_score_handler
 from acestep.ui.gradio.events.results.lrc_utils import lrc_to_vtt_file
 from synbai.engine.gguf_api import GGUFClient
 from synbai.engine.gguf_request import UnsupportedGGUFRequest
+from synbai.engine.binaural import add_binaural_layer, parse_binaural_carriers
 
 
 def generate_with_progress(
@@ -59,6 +60,9 @@ def generate_with_progress(
     latent_rescale,
     progress=gr.Progress(track_tqdm=True),
     allow_gguf: bool = False,
+    binaural_enabled: bool = False,
+    binaural_frequencies: tuple[int, ...] = (528,),
+    harmony_progression: str = "diatonic loop, no modulation",
 ):
     """Generate audio with progress tracking.
 
@@ -104,13 +108,24 @@ def generate_with_progress(
     if task_type == "text2music":
         src_audio = None
 
+    harmony_key = (key_scale or "").strip()
+    harmony_progression = (harmony_progression or "diatonic loop, no modulation").strip()
+    harmony_hint = "Keep the harmony consonant and rhythmically steady; stay in the selected key, use diatonic chords only, and do not modulate."
+    if harmony_key:
+        harmony_hint += f" Musical key: {harmony_key}."
+    if harmony_progression != "diatonic loop, no modulation":
+        harmony_hint += f" Chord progression: {harmony_progression}."
+    effective_caption = captions or ""
+    if task_type == "text2music":
+        effective_caption = f"{effective_caption.strip()} Harmony direction: {harmony_hint}".strip()
+
     gen_params = GenerationParams(
         task_type=task_type,
         instruction=instruction_display_gen,
         reference_audio=reference_audio,
         src_audio=src_audio,
         audio_codes=text2music_audio_code_string if not think_checkbox else "",
-        caption=captions or "",
+        caption=effective_caption,
         lyrics=lyrics or "",
         instrumental=False,
         vocal_language=vocal_language,
@@ -229,6 +244,11 @@ def generate_with_progress(
         )
         return
 
+    selected_binaural_carriers = parse_binaural_carriers(binaural_frequencies)
+    if binaural_enabled and not selected_binaural_carriers:
+        gr.Warning("Select at least one binaural carrier frequency or turn the option off.")
+        binaural_enabled = False
+
     audios = result.audios
     progress(0.99, "Converting audio to mp3...")
 
@@ -255,6 +275,16 @@ def generate_with_progress(
         audio_tensor = audios[i]["tensor"]
         sample_rate = audios[i]["sample_rate"]
         audio_params = audios[i]["params"]
+
+        if binaural_enabled:
+            audio_tensor = add_binaural_layer(
+                audio_tensor, sample_rate, carriers_hz=selected_binaural_carriers
+            )
+            audio_params["binaural_layer"] = {
+                "carriers_hz": list(selected_binaural_carriers),
+                "beat_hz": 6,
+                "level_dbfs": -42,
+            }
 
         timestamp = int(time_module.time())
         temp_dir = os.path.join(DEFAULT_RESULTS_DIR, f"batch_{timestamp}")

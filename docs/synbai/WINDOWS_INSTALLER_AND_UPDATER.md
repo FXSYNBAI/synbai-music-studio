@@ -1,8 +1,11 @@
 # Synbai Music Studio - Windows Installer and Updater (Etapa 9)
 
-Status: an internal developer artifact has been built, Azure-signed, installed
-and uninstalled locally. It is not a public release candidate and has not been
-tested on a clean Windows VM or published.
+Status: the large internal full installer remains preserved in `dist\installer`.
+The intended release is a small signed bootstrap installer that downloads a
+separately published full archive. A 35.9 MB unconfigured, unsigned internal
+bootstrap candidate is in `dist\bootstrap-installer`; the direct public archive
+URL is not configured, so it is not distributable. No deployment or
+publication has been performed.
 
 ## Packaging decision
 
@@ -23,24 +26,63 @@ and clean uninstall, but it is not claimed complete in this stage.
 | MSIX | Planned second target | Store signing/update and clean package lifecycle; requires packaging/runtime compatibility validation. |
 | MSI/WiX | Deferred | Strong enterprise repair/deployment but more complexity without a current enterprise requirement. |
 
-## Installer behavior
+## Bootstrap installer behavior
 
 - Installs under `%LOCALAPPDATA%\Programs\Synbai Music Studio`; no elevation.
-- Bootstrap payload contains launcher/updater/legal material only.
+- The bootstrap payload contains the dual-tab launcher, archive URL/hash
+  configuration, and legal notice only. The build enforces an installer size
+  below 100 MB and uses a separate `dist\bootstrap-installer` output so it
+  cannot overwrite the preserved large internal installer.
+- The first launch asks before downloading the application archive. Only a
+  public HTTPS URL without embedded credentials is accepted. Redirects must
+  remain HTTPS; the full archive is streamed to disk, checked against its
+  configured SHA-256, then validated and extracted to a staging directory.
+  Archive paths, links, duplicate entries, file counts, expanded size, disk
+  space, and the required app/Python/C++ files are checked before installation.
+  The bootstrap config is not replaced by content from the downloaded archive.
+- Build-time parameters are `-ArchiveUrl` and `-ArchiveSha256`. Non-developer
+  and signed builds require both; developer builds may be created unconfigured
+  for size and UI testing, but will report missing archive configuration when
+  launched.
 - When the application source and Python runtime are present beside the
   launcher, it owns the local server and hosts the complete Gradio UI in an
   embedded WebView2 window; normal use does not open a separate browser.
-- When the pinned GGUF runtime and Turbo Q8_0 / LM 4B Q8_0 model files are
-  installed under `%LOCALAPPDATA%\SynbaiMusic`, the launcher starts the C++
-  server headlessly on loopback and passes its API URL to the full Gradio UI.
-  Compatible single-song text-to-music requests use GGUF; unsupported tasks or
-  parameters continue through the existing Python backend. The C++ WebUI is
-  not exposed as a second interface.
+- The desktop window presents two independent tabs: the complete Gradio/Python
+  application and the `ace-server` C++ WebUI. When the pinned GGUF runtime and
+  required model files are installed under `%LOCALAPPDATA%\SynbaiMusic`, the
+  launcher starts `ace-server` on loopback and loads its WebUI in the second
+  tab. Without that runtime or its models, the Python tab remains usable and
+  the C++ tab explains what is missing.
 - The desktop window opens maximized, remains resizable, and retains the UI's
   normal page scrolling and zoom controls. Windows must have the Evergreen
   WebView2 Runtime installed.
-- The current bootstrap payload does not include the application source or
-  Python runtime; packaging those components remains a separate release task.
+- The separately hosted full archive contains app source, Python runtime and
+  C++ server; GGUF model weights remain outside both the bootstrap and app
+  archive and are expected under the user's model directory.
+- A local archive was generated at
+  `dist\archive\Synbai-Music-Studio-0.1.1-full.zip` (3,583,281,280 bytes),
+  SHA-256 `c15dbd53226d09d4ab132b46162ceb03051ca9aac4aae3b758244123bd7f3e10`.
+  It has not been uploaded or published.
+- For an internal full build, provide a prepared Python runtime directory
+  containing `python.exe` (and, if needed, a separate `site-packages`
+  directory) plus an `ace-server` Release directory containing
+  `ace-server.exe` and its adjacent DLLs to
+  `packaging\windows\prepare_full_build.ps1`. It stages the source and both
+  runtimes under `dist\full-payload`; this directory is the source for the
+  published archive, not the bootstrap installer. The script excludes
+  environment secrets, caches and model weights.
+- Cloudflare Pages static assets are limited to 25 MiB per file, so a multi-GB
+  full application archive cannot be served as a Pages asset. Use a public
+  R2 object/custom download domain or another large-file origin, then link it
+  from the intended site. The current local archive is 3.69 GB, and Pages
+  cannot host it as a static asset. Do not treat a Cloudflare dashboard URL as
+  an asset URL. See https://developers.cloudflare.com/pages/platform/limits/.
+- `https://daciavie.ro/` currently redirects to a Shopify `/password` page;
+  this repository contains no DaciaVie website source, Cloudflare Pages
+  configuration, or direct public R2 object URL. The separate local DaciaVie
+  static-site bundle is outside this backup and has not been edited or
+  deployed. Website integration remains gated on a reviewed preview and
+  confirmation of the exact Shopify/Pages destination.
 - Commercial compilation requires `legal/SYNBAI_EULA.txt`; the existing EULA
   draft is deliberately rejected until counsel approves a final document.
 - `-Developer` builds use a conspicuous `INTERNAL-UNSIGNED` filename and a

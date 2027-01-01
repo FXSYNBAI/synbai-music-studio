@@ -35,7 +35,7 @@ SetupLogging=yes
 SetupIconFile={#SourcePath}\assets\synbai-music.ico
 CloseApplications=yes
 RestartApplications=no
-UninstallDisplayIcon={app}\SynbaiMusicStudio.exe
+UninstallDisplayIcon={app}\SynbaiMusicStudioBootstrap.exe
 LicenseFile={#LicenseFile}
 #ifdef SIGNED_BUILD
 SignTool=synbai-sign
@@ -52,15 +52,15 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\Synbai Music Studio"; Filename: "{app}\SynbaiMusicStudio.exe"
-Name: "{autodesktop}\Synbai Music Studio"; Filename: "{app}\SynbaiMusicStudio.exe"; Tasks: desktopicon
+Name: "{group}\Synbai Music Studio"; Filename: "{app}\SynbaiMusicStudioBootstrap.exe"
+Name: "{autodesktop}\Synbai Music Studio"; Filename: "{app}\SynbaiMusicStudioBootstrap.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\SynbaiMusicStudio.exe"; Description: "Launch Synbai Music Studio"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\SynbaiMusicStudioBootstrap.exe"; Description: "Download and install Synbai Music Studio"; Flags: nowait postinstall skipifsilent
 
 [Code]
 function InitializeSetup(): Boolean;
 begin
-  { Runtime and model packs are downloaded only after hardware detection and consent. }
+  { The app archive is downloaded after install and verified before extraction. }
   Result := True;
 end;

@@ -71,8 +71,8 @@ class GGUFRequestMappingTests(unittest.TestCase):
     def test_builds_pinned_turbo_request_and_maps_auto_language(self):
         """Map defaults to the approved quantized model pair."""
         request = build_gguf_request(self.params, self.config)
-        self.assertEqual(request["synth_model"], "acestep-v15-turbo-Q8_0")
-        self.assertEqual(request["lm_model"], "acestep-5Hz-lm-4B-Q8_0")
+        self.assertEqual(request["synth_model"], "acestep-v15-turbo-Q8_0.gguf")
+        self.assertEqual(request["lm_model"], "acestep-5Hz-lm-4B-Q8_0.gguf")
         self.assertEqual(request["seed"], 42)
         self.assertEqual(request["lm_seed"], 42)
         self.assertEqual(request["solver"], "sde")

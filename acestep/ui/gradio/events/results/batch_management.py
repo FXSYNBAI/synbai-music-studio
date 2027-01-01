@@ -42,6 +42,9 @@ def generate_with_batch_management(
     normalization_db,
     latent_shift,
     latent_rescale,
+    binaural_enabled,
+    binaural_frequencies,
+    harmony_progression,
     autogen_checkbox,
     current_batch_index,
     total_batches,
@@ -72,6 +75,9 @@ def generate_with_batch_management(
         enable_normalization, normalization_db, latent_shift, latent_rescale,
         progress,
         allow_gguf=not bool(autogen_checkbox),
+        binaural_enabled=binaural_enabled,
+        binaural_frequencies=binaural_frequencies,
+        harmony_progression=harmony_progression,
     )
 
     final_result_from_inner = None
@@ -126,6 +132,7 @@ def generate_with_batch_management(
         score_scale, lm_batch_chunk_size,
         track_name, complete_track_classes,
         enable_normalization, normalization_db, latent_shift, latent_rescale,
+        binaural_enabled, binaural_frequencies, harmony_progression,
     )
 
     next_params = saved_params.copy()
@@ -253,6 +260,9 @@ def generate_next_batch_background(
             normalization_db=params.get("normalization_db"),
             latent_shift=params.get("latent_shift", 0.0),
             latent_rescale=params.get("latent_rescale", 1.0),
+            binaural_enabled=params.get("binaural_enabled", False),
+            binaural_frequencies=params.get("binaural_frequencies", [528]),
+            harmony_progression=params.get("harmony_progression", "diatonic loop, no modulation"),
             progress=progress,
         )
 
@@ -339,6 +349,9 @@ def _build_saved_params(
     score_scale, lm_batch_chunk_size,
     track_name, complete_track_classes,
     enable_normalization, normalization_db, latent_shift, latent_rescale,
+    binaural_enabled,
+    binaural_frequencies,
+    harmony_progression,
 ):
     """Build the parameter snapshot dict for batch history."""
     return {
@@ -372,6 +385,9 @@ def _build_saved_params(
         "enable_normalization": enable_normalization,
         "normalization_db": normalization_db,
         "latent_shift": latent_shift, "latent_rescale": latent_rescale,
+        "binaural_enabled": binaural_enabled,
+        "binaural_frequencies": list(binaural_frequencies or []),
+        "harmony_progression": harmony_progression,
     }
 
 
@@ -421,6 +437,9 @@ def _apply_param_defaults(params):
         "track_name": None, "complete_track_classes": [],
         "enable_normalization": True, "normalization_db": -1.0,
         "latent_shift": 0.0, "latent_rescale": 1.0,
+        "binaural_enabled": False,
+        "binaural_frequencies": [528],
+        "harmony_progression": "diatonic loop, no modulation",
     }
     for k, v in defaults.items():
         params.setdefault(k, v)

@@ -7,7 +7,7 @@ import os
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-DEFAULT_MODELS_ROOT = Path(__file__).resolve().parents[2] / "checkpoints"
+DEFAULT_MODELS_ROOT = Path(os.environ.get("SYNBAI_DATA_ROOT", Path(__file__).resolve().parents[2])) / "checkpoints"
 ALLOWED_KEYS = {"models_root", "offline"}
 
 

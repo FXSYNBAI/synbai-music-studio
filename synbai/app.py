@@ -9,6 +9,7 @@ Usage:
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import gradio as gr
@@ -19,9 +20,11 @@ from synbai.hardware.rtx5050_profile import engine_settings as rtx5050_settings,
 from synbai.models.catalog import load_catalog
 from synbai.models.manager import ModelManager
 from synbai.models.settings import default_settings_path
+from synbai.ui.model_setup import add_first_run_model_setup
 from synbai.ui.full_app import create_full_app
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+DATA_ROOT = Path(os.environ.get("SYNBAI_DATA_ROOT", str(Path.home() / "AppData" / "Local" / "SynbaiMusic")))
 LOGO_PATH = PROJECT_ROOT / "synbai" / "assets" / "synbai-logo-512x512.png"
 _CSS = ".synbai-header { text-align: center; padding: 1rem 0 0.5rem; }"
 
@@ -43,7 +46,7 @@ def _build_engine(use_lm: bool) -> SynbaiEngine:
             lm_model="acestep-5Hz-lm-0.6B" if use_lm else None,
             offload_to_cpu=True,
         )
-    return SynbaiEngine(PROJECT_ROOT, settings)
+    return SynbaiEngine(DATA_ROOT, settings)
 
 
 def _model_status_text() -> str:
@@ -60,7 +63,12 @@ def _model_status_text() -> str:
 
 def create_app() -> gr.Blocks:
     """Build the branded full-capability interface."""
-    return create_full_app(language="en")
+    # Keep the application on the PyTorch path so the hardware profile below
+    # can use CUDA with CPU offload. The GGUF HTTP route currently ships with
+    # a CPU-only ace-server build on Windows.
+    os.environ.pop("ACESTEP_GGUF_API_URL", None)
+    app = create_full_app(language="en")
+    return add_first_run_model_setup(app, DATA_ROOT)
 
 
 def main() -> None:
@@ -71,7 +79,7 @@ def main() -> None:
     parser.add_argument("--share", action="store_true")
     parser.add_argument("--host", default="127.0.0.1")
     args = parser.parse_args()
-    output_dir = PROJECT_ROOT / "gradio_outputs"
+    output_dir = DATA_ROOT / "gradio_outputs"
     output_dir.mkdir(parents=True, exist_ok=True)
     app = create_app()
     app.queue(max_size=20, status_update_rate="auto", default_concurrency_limit=1)

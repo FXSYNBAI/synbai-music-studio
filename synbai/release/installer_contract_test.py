@@ -11,6 +11,7 @@ SIGNING = ROOT / "packaging" / "windows" / "artifact-signing-metadata.json"
 ICON = ROOT / "packaging" / "windows" / "assets" / "synbai-music.ico"
 PREPARE = ROOT / "packaging" / "windows" / "prepare_bootstrap.ps1"
 LAUNCHER = ROOT / "packaging" / "windows" / "launcher" / "Program.cs"
+MAIN_FORM = ROOT / "packaging" / "windows" / "launcher" / "MainForm.cs"
 ARCHIVE_INSTALLER = ROOT / "packaging" / "windows" / "launcher" / "ApplicationArchiveInstaller.cs"
 FULL_BUILD = ROOT / "packaging" / "windows" / "prepare_full_build.ps1"
 ARCHIVE_BUILD = ROOT / "packaging" / "windows" / "package_full_archive.ps1"
@@ -47,23 +48,37 @@ class InstallerContractTests(unittest.TestCase):
         self.assertIn("OutputSuffix", installer)
 
     def test_launcher_requires_https_and_sha256(self) -> None:
-        """Stage a self-contained launcher with verified runtime downloads."""
+        """Require HTTPS, SHA-256, safe archive extraction and app layout checks."""
         prepare = PREPARE.read_text(encoding="utf-8")
         launcher = LAUNCHER.read_text(encoding="utf-8")
-        archive = ARCHIVE_INSTALLER.read_text(encoding="utf-8")
+        archive_installer = ARCHIVE_INSTALLER.read_text(encoding="utf-8")
         self.assertIn("--self-contained true", prepare)
         self.assertIn("Uri.UriSchemeHttps", launcher)
-        self.assertIn("SHA256.HashDataAsync", archive)
+        self.assertIn("ApplicationArchiveSha256", launcher)
+        self.assertIn("SHA256.HashDataAsync", archive_installer)
+        self.assertIn("ValidateEntryPath", archive_installer)
+        self.assertIn("EnsureInstallLayout", archive_installer)
+        self.assertIn("MaximumExpandedBytes", archive_installer)
+        self.assertIn("SynbaiMusicStudioBootstrap.exe", prepare)
+        self.assertIn("ApplicationArchiveUrl and ApplicationArchiveSha256", prepare)
 
-    def test_archive_installer_is_safe_and_full_build_scripts_exist(self) -> None:
-        """Require verified archive extraction, layout checks, and weight-free staging."""
-        archive = ARCHIVE_INSTALLER.read_text(encoding="utf-8")
-        self.assertIn("SHA256.HashDataAsync", archive)
-        self.assertIn("SafePath", archive)
-        self.assertIn("MaxExpandedBytes", archive)
-        self.assertIn("EnsureLayout", archive)
-        self.assertIn("Model weights are not permitted", FULL_BUILD.read_text(encoding="utf-8"))
-        self.assertIn("Get-FileHash", ARCHIVE_BUILD.read_text(encoding="utf-8"))
+    def test_internal_full_build_stages_both_runtime_tabs_without_weights(self) -> None:
+        """Require both local UIs while keeping model weights out of the installer."""
+        form = MAIN_FORM.read_text(encoding="utf-8")
+        build = FULL_BUILD.read_text(encoding="utf-8")
+        self.assertIn('new("Gradio / Python")', form)
+        self.assertIn('new("ace-server C++ WebUI")', form)
+        self.assertIn('NavigateToString', form)
+        self.assertIn("CppRuntimeDir", build)
+        self.assertIn("PythonRuntimeDir", build)
+        self.assertIn("Model weights are not permitted", build)
+        archive_build = ARCHIVE_BUILD.read_text(encoding="utf-8")
+        self.assertIn("Get-FileHash", archive_build)
+        self.assertIn("Refusing to overwrite an existing archive", archive_build)
+        bootstrap_build = BUILD.read_text(encoding="utf-8")
+        self.assertIn("[IO.Path]::GetFullPath($outputPath)", bootstrap_build)
+        self.assertIn("100MB", bootstrap_build)
+        self.assertIn("bootstrap-installer", bootstrap_build)
 
     def test_exact_windows_icon_is_wired_into_both_executables(self) -> None:
         """Embed the supplied ICO in the launcher and installer shell."""

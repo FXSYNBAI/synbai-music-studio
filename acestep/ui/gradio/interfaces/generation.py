@@ -611,6 +611,39 @@ def create_generation_tab_section(dit_handler, llm_handler, init_params=None, la
         # when switching away from Extract/Lego.
         previous_generation_mode = gr.State(value="Custom")
 
+        # Keep key and harmony controls visible for every generation mode.
+        # The selected key is also sent as structured metadata to the model.
+        with gr.Row(equal_height=True, elem_classes=["has-info-container"]):
+            key_scale = gr.Dropdown(
+                choices=[f"{root} {mode}" for root in ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B") for mode in ("major", "minor")],
+                value=DEFAULT_KEYSCALE,
+                label="Tonalitate / Musical key",
+                info="Alege tonalitatea. Generarea primește cheia ca metadată și instrucțiune de armonie.",
+                interactive=True,
+                scale=2,
+            )
+            key_auto = gr.Checkbox(
+                label="Auto",
+                value=False,
+                container=False,
+                elem_classes=["auto-toggle"],
+                scale=1,
+            )
+            harmony_progression = gr.Dropdown(
+                choices=[
+                    ("Diatonic stabil, fără modulație", "diatonic loop, no modulation"),
+                    ("Minor · i–VI–III–VII", "minor: i-VI-III-VII"),
+                    ("Minor · i–VII–VI–VII", "minor: i-VII-VI-VII"),
+                    ("Major · I–V–vi–IV", "major: I-V-vi-IV"),
+                    ("Major · I–vi–IV–V", "major: I-vi-IV-V"),
+                ],
+                value="diatonic loop, no modulation",
+                label="Armonie / Chord progression",
+                info="Tipar diatonic repetabil, cu rezolvare stabilă în tonalitatea aleasă.",
+                interactive=True,
+                scale=4,
+            )
+
         # --- Source Audio Row (for remix/repaint/extract/lego/complete — hidden in Simple/Custom) ---
         with gr.Row(equal_height=True, visible=False) as src_audio_row:
             src_audio = gr.Audio(
@@ -749,15 +782,6 @@ def create_generation_tab_section(dit_handler, llm_handler, init_params=None, la
         with gr.Accordion(t("generation.optional_params"), open=False, visible=True, elem_classes=["has-info-container"]) as optional_params_accordion:
             with gr.Row():
                 bpm = gr.Number(label=t("generation.bpm_label"), value=None, step=1, info=t("generation.bpm_info"), elem_classes=["has-info-container"], interactive=False)
-                key_scale = gr.Dropdown(
-                    choices=sorted(VALID_KEYSCALES),
-                    value=DEFAULT_KEYSCALE,
-                    label=t("generation.keyscale_label"),
-                    info=t("generation.keyscale_info"),
-                    allow_custom_value=True,
-                    elem_classes=["has-info-container"],
-                    interactive=True,
-                )
                 time_signature = gr.Dropdown(choices=["", "2", "3", "4", "6", "N/A"], value="", label=t("generation.timesig_label"), allow_custom_value=True, info=t("generation.timesig_info"), elem_classes=["has-info-container"], interactive=False)
                 vocal_language = gr.Dropdown(
                     choices=[(lang if lang != "unknown" else "Instrumental / auto", lang) for lang in VALID_LANGUAGES], value="unknown",
@@ -769,7 +793,6 @@ def create_generation_tab_section(dit_handler, llm_handler, init_params=None, la
                 )
             with gr.Row(elem_classes=["auto-toggles-row"]):
                 bpm_auto = gr.Checkbox(label=t("generation.bpm_auto_label"), value=True, container=False, elem_classes=["auto-toggle"])
-                key_auto = gr.Checkbox(label=t("generation.key_auto_label"), value=False, container=False, elem_classes=["auto-toggle"])
                 timesig_auto = gr.Checkbox(label=t("generation.timesig_auto_label"), value=True, container=False, elem_classes=["auto-toggle"])
                 vocal_lang_auto = gr.Checkbox(label=t("generation.vocal_lang_auto_label"), value=True, container=False, elem_classes=["auto-toggle"])
             with gr.Row():
@@ -807,6 +830,18 @@ def create_generation_tab_section(dit_handler, llm_handler, init_params=None, la
                     interactive=lm_initialized or gguf_api_available,
                 )
                 auto_score = gr.Checkbox(label=t("generation.auto_score_label"), value=False, scale=1, interactive=not service_mode)
+                binaural_enabled = gr.Checkbox(
+                    label="Binaural 432 / 528 / 963 Hz",
+                    value=False,
+                    scale=1,
+                    info="Nivel redus · strat stereo 6 Hz · căști recomandate",
+                )
+                binaural_frequencies = gr.CheckboxGroup(
+                    label="Purtătoare binaurale",
+                    choices=[("432 Hz", 432), ("528 Hz", 528), ("963 Hz", 963)],
+                    value=[528],
+                    scale=2,
+                )
             with gr.Column(scale=18):
                 generate_btn = gr.Button(t("generation.generate_btn"), variant="primary", size="lg", interactive=generate_btn_interactive)
             with gr.Column(scale=1, variant="compact"):
@@ -859,6 +894,7 @@ def create_generation_tab_section(dit_handler, llm_handler, init_params=None, la
         "optional_params_accordion": optional_params_accordion,
         "bpm": bpm,
         "key_scale": key_scale,
+        "harmony_progression": harmony_progression,
         "time_signature": time_signature,
         "audio_duration": audio_duration,
         "batch_size_input": batch_size_input,
@@ -872,6 +908,8 @@ def create_generation_tab_section(dit_handler, llm_handler, init_params=None, la
         "reset_all_auto_btn": reset_all_auto_btn,
         "think_checkbox": think_checkbox,
         "auto_score": auto_score,
+        "binaural_enabled": binaural_enabled,
+        "binaural_frequencies": binaural_frequencies,
         "generate_btn": generate_btn,
         "generate_btn_row": generate_btn_row,
         "autogen_checkbox": autogen_checkbox,
