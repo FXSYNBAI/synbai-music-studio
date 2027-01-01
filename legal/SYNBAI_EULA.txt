@@ -1,0 +1,41 @@
+SYNBAI MUSIC STUDIO
+END USER LICENSE AGREEMENT AND FREE FOREVER TERMS
+Version 1.0 — Effective 1 January 2027
+
+1. PROVIDER AND ACCEPTANCE
+
+This agreement is issued by PLOESTEANU DAN-VICTOR PFA, Râului Street 18, Apt. 1, Sibiu, 550137, Romania ("Synbai", "we" or "us"). Contact: dan-victor.ploesteanu@fxsynbai.eu; telephone: +40 771 826 563.
+
+By selecting acceptance in the installer or by installing or using Synbai Music Studio, you agree to these terms. If you do not agree, do not install or use the Synbai portions of the application. This agreement does not take away rights that applicable consumer law does not allow us to limit.
+
+2. FREE FOREVER LICENSE
+
+Synbai Music Studio is provided free of charge, without a subscription, activation fee, usage fee, paid feature tier or required purchase. Synbai will not charge for use of the application. Any donation is optional, does not unlock features and does not change your rights under this agreement.
+
+Subject to these terms and the separate licenses described below, Synbai grants you a perpetual, worldwide, non-exclusive, royalty-free license to download, install and use Synbai Music Studio for personal or commercial purposes. You may uninstall it at any time. This license does not promise that updates, support or online services will continue indefinitely.
+
+3. OPEN-SOURCE SOFTWARE, THIRD-PARTY COMPONENTS AND MODELS
+
+The application incorporates software derived from ACE-Step 1.5 and other third-party components. Those components remain governed by their own license files and notices. This agreement does not replace, narrow or override any rights granted by an applicable open-source or third-party license. The ACE-Step attribution and license notices are included with the application and source.
+
+Synbai does not sell or claim ownership of ACE-Step, third-party libraries, model weights, user materials or generated outputs. Model weights are not included in the installer or full application archive. If you choose to download a model, review and accept that provider's terms first. The model provider's terms govern the model; this agreement does not grant rights to model weights.
+
+4. YOUR INPUTS AND GENERATED OUTPUT
+
+You are responsible for having the rights and permissions needed for prompts, lyrics, audio, adapters, datasets and other material you provide. You are also responsible for checking whether your intended use of generated output complies with the applicable model terms, copyright and other laws. Generated results may be similar to existing works, may contain errors and are not guaranteed to be unique, protectable by copyright or clear of third-party rights. Synbai does not claim ownership of your inputs or outputs.
+
+5. ACCEPTABLE USE AND BRANDING
+
+Use the application lawfully and do not use Synbai or third-party names, logos or marks to falsely suggest sponsorship, certification or endorsement. Nothing in this section restricts rights granted by an open-source license.
+
+6. WARRANTY AND LIABILITY
+
+The application is provided as available. To the maximum extent permitted by law, Synbai disclaims implied warranties that may lawfully be excluded. Synbai does not exclude or limit liability where such exclusion or limitation is prohibited, including mandatory consumer rights and liability that cannot lawfully be excluded under Romanian or European Union law.
+
+7. GOVERNING LAW AND CONSUMER RIGHTS
+
+Romanian law governs this agreement. Mandatory protections under European Union law and any non-waivable consumer protections that apply in your country of residence remain available to you. Nothing here requires you to bring a consumer claim only in Romania or waives a right that applicable law gives you.
+
+8. CONTACT
+
+For questions or complaints about Synbai Music Studio, contact PLOESTEANU DAN-VICTOR PFA at dan-victor.ploesteanu@fxsynbai.eu or +40 771 826 563, or write to Râului Street 18, Apt. 1, Sibiu, 550137, Romania.

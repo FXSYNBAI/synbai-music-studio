@@ -3,9 +3,12 @@ using System.Text.Json;
 
 namespace Synbai.Launcher;
 
+internal sealed record BootstrapArchivePart(string Url, string Sha256, long Size);
+
 internal sealed record BootstrapConfig(
     string ApplicationArchiveUrl,
-    string ApplicationArchiveSha256);
+    string ApplicationArchiveSha256,
+    List<BootstrapArchivePart>? ApplicationArchiveParts = null);
 
 internal static class Program
 {
@@ -73,16 +76,10 @@ internal static class Program
         if (!IsConfigured(config))
         {
             MessageBox.Show(
-                "The full application archive is not configured. Set " +
-                "ApplicationArchiveUrl and ApplicationArchiveSha256 before building.",
+                "The full application archive is not configured. Check the release archive URL and SHA-256 settings.",
                 "Synbai Music Studio", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
-
-        DialogResult consent = MessageBox.Show(
-            "Download and install the full Synbai Music Studio application now?",
-            "Install Synbai Music Studio", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-        if (consent != DialogResult.Yes) return;
 
         try
         {
@@ -119,14 +116,31 @@ internal static class Program
 
     private static bool IsConfigured(BootstrapConfig? config)
     {
-        return config is not null
-            && Uri.TryCreate(config.ApplicationArchiveUrl, UriKind.Absolute, out Uri? uri)
+        if (config?.ApplicationArchiveSha256 is not { Length: 64 } hash
+            || !hash.All(Uri.IsHexDigit))
+            return false;
+
+        if (config.ApplicationArchiveParts is { Count: > 0 } parts)
+        {
+            const long maximumPartBytes = 2L * 1024 * 1024 * 1024 - 1;
+            return string.IsNullOrWhiteSpace(config.ApplicationArchiveUrl)
+                && parts.Count <= 16
+                && parts.All(part => part.Size is > 0 and <= maximumPartBytes
+                    && part.Sha256 is { Length: 64 } partHash
+                    && partHash.All(Uri.IsHexDigit)
+                    && IsPublicHttpsUrl(part.Url));
+        }
+
+        return IsPublicHttpsUrl(config.ApplicationArchiveUrl);
+    }
+
+    private static bool IsPublicHttpsUrl(string value)
+    {
+        return Uri.TryCreate(value, UriKind.Absolute, out Uri? uri)
             && uri.Scheme == Uri.UriSchemeHttps
             && string.IsNullOrEmpty(uri.UserInfo)
             && string.IsNullOrEmpty(uri.Query)
-            && string.IsNullOrEmpty(uri.Fragment)
-            && config.ApplicationArchiveSha256 is { Length: 64 } hash
-            && hash.All(Uri.IsHexDigit);
+            && string.IsNullOrEmpty(uri.Fragment);
     }
 
     private static void Start(string fileName, string arguments, string workingDirectory)

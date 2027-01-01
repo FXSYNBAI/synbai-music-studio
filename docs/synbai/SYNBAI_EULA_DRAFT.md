@@ -1,4 +1,10 @@
-# Synbai Music Studio - End User License Agreement (DRAFT)
+# Synbai Music Studio - Superseded EULA Draft
+
+This subscription-oriented draft is superseded by the owner-issued free-forever
+terms in [`legal/SYNBAI_EULA.txt`](../../legal/SYNBAI_EULA.txt). Do not use this
+historical draft in an installer or ask users to accept it.
+
+The former draft is retained below only as project history.
 
 Version: 0.1 - 2026-11-30
 

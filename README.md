@@ -15,7 +15,9 @@ GGUF mode currently has narrower request support than the Python path: the Synba
 
 ## Windows packaging
 
-The project contains an Inno Setup bootstrapper and an MSIX packaging script under `packaging/windows/`. The bootstrapper installs the launcher; the full application archive and model weights are separate downloads. Model weights are not included in the repository or installer. See [`docs/synbai/WINDOWS_INSTALLER_AND_UPDATER.md`](docs/synbai/WINDOWS_INSTALLER_AND_UPDATER.md) and [`docs/synbai/MODEL_MANAGER.md`](docs/synbai/MODEL_MANAGER.md) for the current packaging and model workflow.
+The project contains a compact Inno Setup bootstrapper and an MSIX package under `packaging/windows/`. After a fresh install starts, each launches the downloader automatically; the full application archive is fetched from GitHub release assets, checked and assembled locally. The GitHub archive is split into files smaller than 2 GiB. Model weights are not included in the installer or application archive. See [`docs/synbai/WINDOWS_INSTALLER_AND_UPDATER.md`](docs/synbai/WINDOWS_INSTALLER_AND_UPDATER.md) and [`docs/synbai/MODEL_MANAGER.md`](docs/synbai/MODEL_MANAGER.md) for the current packaging and model workflow.
+
+Synbai Music Studio is free forever: there is no subscription, usage fee, or paid feature tier. Optional donations do not unlock features. The installer presents [`legal/SYNBAI_EULA.txt`](legal/SYNBAI_EULA.txt); model providers' separate terms still apply to models downloaded by the user.
 
 ## Development
 

@@ -3,6 +3,7 @@ param(
     [string]$OutputDir = "$PSScriptRoot\..\..\dist\bootstrap",
     [string]$ArchiveUrl = "",
     [string]$ArchiveSha256 = "",
+    [string]$ArchivePartsJson = "",
     [switch]$IncludeApplicationLauncher,
     [switch]$CleanOutput
 )
@@ -10,8 +11,9 @@ param(
 $ErrorActionPreference = "Stop"
 $hasUrl = -not [string]::IsNullOrWhiteSpace($ArchiveUrl)
 $hasHash = -not [string]::IsNullOrWhiteSpace($ArchiveSha256)
-if ($hasUrl -ne $hasHash) {
-    throw "ApplicationArchiveUrl and ApplicationArchiveSha256 must be supplied together."
+$hasParts = -not [string]::IsNullOrWhiteSpace($ArchivePartsJson)
+if (($hasUrl -and $hasParts) -or ($hasHash -ne ($hasUrl -or $hasParts))) {
+    throw "Configure exactly one archive URL or archive-parts list, with its SHA-256."
 }
 if ($hasUrl) {
     $uri = $null
@@ -22,6 +24,26 @@ if ($hasUrl) {
     if ($uri.Scheme -ne [Uri]::UriSchemeHttps -or $uri.UserInfo -or $uri.Query -or $uri.Fragment -or
         $ArchiveSha256 -notmatch '^[A-Fa-f0-9]{64}$') {
         throw "The archive requires a public HTTPS URL without query strings or credentials and a 64-character SHA-256."
+    }
+}
+if ($hasParts) {
+    if ($ArchiveSha256 -notmatch '^[A-Fa-f0-9]{64}$') {
+        throw "ArchiveSha256 must be a 64-character hash when using archive parts."
+    }
+    try { $archiveParts = @($ArchivePartsJson | ConvertFrom-Json -ErrorAction Stop) }
+    catch { throw "ArchivePartsJson must be a JSON array of URL, SHA-256 and size entries." }
+    if ($archiveParts.Count -lt 2 -or $archiveParts.Count -gt 16) {
+        throw "ArchivePartsJson must contain between 2 and 16 parts."
+    }
+    foreach ($part in $archiveParts) {
+        $partUri = $null
+        if (-not [Uri]::TryCreate([string]$part.url, [UriKind]::Absolute, [ref]$partUri) -or
+            $partUri.Scheme -ne [Uri]::UriSchemeHttps -or $partUri.UserInfo -or
+            $partUri.Query -or $partUri.Fragment -or
+            [string]$part.sha256 -notmatch '^[A-Fa-f0-9]{64}$' -or
+            [long]$part.size -le 0 -or [long]$part.size -ge 2147483648) {
+            throw "Every archive part needs a public HTTPS URL, SHA-256 and size below 2 GiB."
+        }
     }
 }
 
@@ -59,7 +81,13 @@ $config = [ordered]@{
     applicationArchiveUrl = $ArchiveUrl
     applicationArchiveSha256 = $ArchiveSha256
 }
+if ($hasParts) { $config["applicationArchiveParts"] = $archiveParts }
 Set-Content -LiteralPath (Join-Path $OutputDir "bootstrap.json") `
     -Value ($config | ConvertTo-Json -Compress) -Encoding UTF8
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot "DEVELOPER_BUILD_NOTICE.txt") `
     -Destination (Join-Path $OutputDir "legal\DEVELOPER_BUILD_NOTICE.txt")
+$releaseTerms = Join-Path $PSScriptRoot "..\..\legal\SYNBAI_EULA.txt"
+if (Test-Path -LiteralPath $releaseTerms) {
+    Copy-Item -LiteralPath $releaseTerms `
+        -Destination (Join-Path $OutputDir "legal\SYNBAI_EULA.txt")
+}

@@ -4,7 +4,8 @@ param(
     [string]$SourceDir = "$PSScriptRoot\..\..\dist\bootstrap",
     [string]$OutputDir = "$PSScriptRoot\..\..\dist\bootstrap-installer",
     [string]$ArchiveUrl = "",
-    [string]$ArchiveSha256 = "",
+    [string]$ArchiveSha256 = "33e7dc9a66f3553f062f69dc32fb2714424edee115f892bc6ab2afd3187156b0",
+    [string]$ArchivePartsJson = '[{"url":"https://github.com/FXSYNBAI/synbai-music-studio/releases/download/v0.2.2/Synbai-Music-Studio-0.2.1-full.zip.part001","sha256":"55471a4fc9bfc23a96e1ac347b34a053a83b528e9fbb8842c55ba297fee00c2d","size":2100000000},{"url":"https://github.com/FXSYNBAI/synbai-music-studio/releases/download/v0.2.2/Synbai-Music-Studio-0.2.1-full.zip.part002","sha256":"ecec45475dd06fe6ea05628f86dba505df392420f0d5bbe41a7cf67645f88678","size":1952991341}]',
     [switch]$Developer,
     [switch]$Signed
 )
@@ -41,8 +42,9 @@ if (-not $sourceUnderDist -or $sourceIsFullPayload -or $sourceUnderFullPayload) 
 }
 $hasArchiveUrl = -not [string]::IsNullOrWhiteSpace($ArchiveUrl)
 $hasArchiveHash = -not [string]::IsNullOrWhiteSpace($ArchiveSha256)
-if ($hasArchiveUrl -ne $hasArchiveHash) {
-    throw "ArchiveUrl and ArchiveSha256 must be supplied together."
+$hasArchiveParts = -not [string]::IsNullOrWhiteSpace($ArchivePartsJson)
+if (($hasArchiveUrl -and $hasArchiveParts) -or ($hasArchiveHash -ne ($hasArchiveUrl -or $hasArchiveParts))) {
+    throw "Configure exactly one archive URL or archive-parts list, with its SHA-256."
 }
 if ($hasArchiveUrl) {
     $archiveUri = $null
@@ -56,16 +58,36 @@ if ($hasArchiveUrl) {
         throw "The archive requires a public HTTPS URL without query strings or credentials and a 64-character SHA-256."
     }
 }
-if (-not $Developer -and -not $hasArchiveUrl) {
+if ($hasArchiveParts) {
+    if ($ArchiveSha256 -notmatch '^[A-Fa-f0-9]{64}$') {
+        throw "ArchiveSha256 must be a 64-character hash when using archive parts."
+    }
+    try { $archiveParts = @($ArchivePartsJson | ConvertFrom-Json -ErrorAction Stop) }
+    catch { throw "ArchivePartsJson must be a JSON array of URL, SHA-256 and size entries." }
+    if ($archiveParts.Count -lt 2 -or $archiveParts.Count -gt 16) {
+        throw "ArchivePartsJson must contain between 2 and 16 parts."
+    }
+    foreach ($part in $archiveParts) {
+        $partUri = $null
+        if (-not [Uri]::TryCreate([string]$part.url, [UriKind]::Absolute, [ref]$partUri) -or
+            $partUri.Scheme -ne [Uri]::UriSchemeHttps -or $partUri.UserInfo -or
+            $partUri.Query -or $partUri.Fragment -or
+            [string]$part.sha256 -notmatch '^[A-Fa-f0-9]{64}$' -or
+            [long]$part.size -le 0 -or [long]$part.size -ge 2147483648) {
+            throw "Every archive part needs a public HTTPS URL, SHA-256 and size below 2 GiB."
+        }
+    }
+}
+if (-not $Developer -and -not ($hasArchiveUrl -or $hasArchiveParts)) {
     throw "A configured application archive URL and SHA-256 are required for non-developer builds."
 }
-if ($Signed -and -not $hasArchiveUrl) {
+if ($Signed -and -not ($hasArchiveUrl -or $hasArchiveParts)) {
     throw "A signed bootstrap requires a configured application archive URL and SHA-256."
 }
 
 $prepare = Join-Path $PSScriptRoot "prepare_bootstrap.ps1"
 & $prepare -OutputDir $source -ArchiveUrl $ArchiveUrl `
-    -ArchiveSha256 $ArchiveSha256 -CleanOutput
+    -ArchiveSha256 $ArchiveSha256 -ArchivePartsJson $ArchivePartsJson -CleanOutput
 if ($LASTEXITCODE -ne 0) { throw "Bootstrap payload staging failed." }
 
 $approvedEula = Join-Path $source "legal\SYNBAI_EULA.txt"
@@ -74,7 +96,7 @@ if ($Developer -and -not (Test-Path -LiteralPath $developerNotice)) {
     throw "Developer builds require legal\DEVELOPER_BUILD_NOTICE.txt."
 }
 if (-not $Developer -and -not (Test-Path -LiteralPath $approvedEula)) {
-    throw "Approved legal\\SYNBAI_EULA.txt is required; drafts cannot be packaged."
+    throw "Release terms legal\\SYNBAI_EULA.txt are required for a public installer."
 }
 $forbidden = Get-ChildItem -LiteralPath $source -Recurse -File | Where-Object {
     $_.Extension -in ".safetensors", ".ckpt", ".pt", ".gguf"

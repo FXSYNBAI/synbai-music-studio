@@ -28,10 +28,20 @@ internal static class ApplicationArchiveInstaller
         IProgress<ArchiveDownloadProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
-        Uri archiveUri = ValidateArchiveUri(config.ApplicationArchiveUrl);
         string expectedHash = config.ApplicationArchiveSha256;
         if (expectedHash.Length != 64 || !expectedHash.All(Uri.IsHexDigit))
             throw new InvalidDataException("The configured application archive SHA-256 is invalid.");
+        List<BootstrapArchivePart> parts = config.ApplicationArchiveParts ?? [];
+        Uri? archiveUri = parts.Count == 0 ? ValidateArchiveUri(config.ApplicationArchiveUrl) : null;
+        if (parts.Count > 16 || (parts.Count > 0 && !string.IsNullOrWhiteSpace(config.ApplicationArchiveUrl)))
+            throw new InvalidDataException("The configured application archive parts are invalid.");
+        foreach (BootstrapArchivePart part in parts)
+        {
+            _ = ValidateArchiveUri(part.Url);
+            if (part.Size is <= 0 or >= 2L * 1024 * 1024 * 1024
+                || part.Sha256.Length != 64 || !part.Sha256.All(Uri.IsHexDigit))
+                throw new InvalidDataException("A configured application archive part is invalid.");
+        }
 
         string dataRoot = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -39,28 +49,94 @@ internal static class ApplicationArchiveInstaller
         string downloadsDirectory = Path.Combine(dataRoot, "downloads");
         string stagingDirectory = Path.Combine(dataRoot, "install-stage-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(downloadsDirectory);
+        string sourceIdentity = parts.Count > 0
+            ? string.Join("\n", parts.Select(part => $"{part.Url}\n{part.Sha256}\n{part.Size}"))
+            : archiveUri!.AbsoluteUri;
         string resumeKey = Convert.ToHexString(SHA256.HashData(
-            Encoding.UTF8.GetBytes(archiveUri.AbsoluteUri + "\n" + expectedHash))).ToLowerInvariant();
+            Encoding.UTF8.GetBytes(sourceIdentity + "\n" + expectedHash))).ToLowerInvariant();
         string partialArchive = Path.Combine(downloadsDirectory, resumeKey + ".zip.part");
         string lengthManifest = partialArchive + ".length";
         string archivePath = partialArchive[..^5];
         bool installed = false;
+        List<(string PartPath, string LengthManifest)> downloadedParts = [];
 
         try
         {
-            await DownloadArchiveAsync(archiveUri, partialArchive, lengthManifest, progress, cancellationToken);
-            progress?.Report(new("Verifying application archive…", 0, null));
-            try
+            if (parts.Count == 0)
             {
-                await VerifyArchiveHashAsync(partialArchive, expectedHash);
+                await DownloadArchiveAsync(archiveUri!, partialArchive, lengthManifest, progress, cancellationToken);
+                progress?.Report(new("Verifying application archive…", 0, null));
+                try
+                {
+                    await VerifyArchiveHashAsync(partialArchive, expectedHash);
+                }
+                catch
+                {
+                    TryDeleteFile(partialArchive);
+                    TryDeleteFile(lengthManifest);
+                    throw;
+                }
+                File.Move(partialArchive, archivePath);
             }
-            catch
+            else
             {
-                TryDeleteFile(partialArchive);
-                TryDeleteFile(lengthManifest);
-                throw;
+                long totalPartBytes = parts.Sum(part => part.Size);
+                if (totalPartBytes > MaximumArchiveBytes)
+                    throw new InvalidDataException("The configured application archive exceeds the download size limit.");
+                DriveInfo drive = new(Path.GetPathRoot(downloadsDirectory)
+                    ?? throw new IOException("Could not identify the download drive."));
+                if (drive.AvailableFreeSpace < checked(totalPartBytes * 2 + MinimumFreeSpaceBytes))
+                    throw new IOException("There is not enough free disk space for the split application archive.");
+
+                List<string> partPaths = [];
+                foreach (BootstrapArchivePart part in parts)
+                {
+                    Uri partUri = ValidateArchiveUri(part.Url);
+                    string partKey = Convert.ToHexString(SHA256.HashData(
+                        Encoding.UTF8.GetBytes(part.Url + "\n" + part.Sha256))).ToLowerInvariant();
+                    string partPath = Path.Combine(downloadsDirectory, partKey + ".asset.part");
+                    string partManifest = partPath + ".length";
+                    downloadedParts.Add((partPath, partManifest));
+                    await DownloadArchiveAsync(partUri, partPath, partManifest, progress, cancellationToken);
+                    if (new FileInfo(partPath).Length != part.Size)
+                    {
+                        TryDeleteFile(partPath);
+                        TryDeleteFile(partManifest);
+                        throw new InvalidDataException("A downloaded application archive part has an invalid size.");
+                    }
+                    try
+                    {
+                        await VerifyArchiveHashAsync(partPath, part.Sha256);
+                    }
+                    catch
+                    {
+                        TryDeleteFile(partPath);
+                        TryDeleteFile(partManifest);
+                        throw;
+                    }
+                    partPaths.Add(partPath);
+                }
+
+                progress?.Report(new("Assembling verified application archive…", 0, totalPartBytes));
+                await CombineArchivePartsAsync(partPaths, partialArchive, totalPartBytes, progress, cancellationToken);
+                try
+                {
+                    progress?.Report(new("Verifying assembled application archive…", totalPartBytes, totalPartBytes));
+                    await VerifyArchiveHashAsync(partialArchive, expectedHash);
+                }
+                catch
+                {
+                    TryDeleteFile(partialArchive);
+                    throw;
+                }
+                foreach ((string partPath, string partManifest) in downloadedParts)
+                {
+                    TryDeleteFile(partPath);
+                    TryDeleteFile(partManifest);
+                }
+                downloadedParts.Clear();
+                File.Move(partialArchive, archivePath);
             }
-            File.Move(partialArchive, archivePath);
             progress?.Report(new("Extracting application and dependencies…", 0, null));
             ExtractVerifiedArchive(archivePath, stagingDirectory);
             EnsureInstallLayout(stagingDirectory);
@@ -77,9 +153,45 @@ internal static class ApplicationArchiveInstaller
             {
                 TryDeleteFile(partialArchive);
                 TryDeleteFile(lengthManifest);
+                foreach ((string partPath, string partManifest) in downloadedParts)
+                {
+                    TryDeleteFile(partPath);
+                    TryDeleteFile(partManifest);
+                }
             }
             TryDeleteDirectory(stagingDirectory);
         }
+    }
+
+    private static async Task CombineArchivePartsAsync(
+        IReadOnlyList<string> partPaths,
+        string targetPath,
+        long totalBytes,
+        IProgress<ArchiveDownloadProgress>? progress,
+        CancellationToken cancellationToken)
+    {
+        await using FileStream output = new(
+            targetPath, FileMode.Create, FileAccess.Write, FileShare.None,
+            1024 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan);
+        byte[] buffer = new byte[1024 * 1024];
+        long written = 0;
+        foreach (string partPath in partPaths)
+        {
+            await using FileStream input = new(
+                partPath, FileMode.Open, FileAccess.Read, FileShare.Read,
+                1024 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan);
+            while (true)
+            {
+                int read = await input.ReadAsync(buffer, cancellationToken);
+                if (read == 0) break;
+                await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
+                written += read;
+                progress?.Report(new("Assembling verified application archive…", written, totalBytes));
+            }
+        }
+        await output.FlushAsync(cancellationToken);
+        if (written != totalBytes)
+            throw new EndOfStreamException("The split application archive could not be assembled completely.");
     }
 
     private static Uri ValidateArchiveUri(string value)

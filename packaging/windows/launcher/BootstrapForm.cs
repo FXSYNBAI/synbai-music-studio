@@ -55,6 +55,7 @@ internal sealed class BootstrapForm : Form
             if (_running) _activeDownload?.Cancel();
             else Close();
         };
+        Shown += async (_, _) => await DownloadAndInstallAsync();
         FormClosing += (_, _) => _activeDownload?.Cancel();
     }
 
