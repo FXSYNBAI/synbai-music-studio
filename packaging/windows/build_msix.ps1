@@ -1,9 +1,9 @@
 <# Build a Microsoft Store MSIX wrapper for the resumable SMS bootstrapper. #>
 param(
-    [string]$Version = "0.2.2.0",
+    [string]$Version = "0.2.3.0",
     [string]$ArchiveUrl = "",
-    [string]$ArchiveSha256 = "33e7dc9a66f3553f062f69dc32fb2714424edee115f892bc6ab2afd3187156b0",
-    [string]$ArchivePartsJson = '[{"url":"https://github.com/FXSYNBAI/synbai-music-studio/releases/download/v0.2.2/Synbai-Music-Studio-0.2.1-full.zip.part001","sha256":"55471a4fc9bfc23a96e1ac347b34a053a83b528e9fbb8842c55ba297fee00c2d","size":2100000000},{"url":"https://github.com/FXSYNBAI/synbai-music-studio/releases/download/v0.2.2/Synbai-Music-Studio-0.2.1-full.zip.part002","sha256":"ecec45475dd06fe6ea05628f86dba505df392420f0d5bbe41a7cf67645f88678","size":1952991341}]',
+    [string]$ArchiveSha256 = "a61191b42b1627af2b271143fd77fac38275f2cc6cc27b353f5effe39ab2f3c1",
+    [string]$ArchivePartsJson = '[{"url":"https://github.com/FXSYNBAI/synbai-music-studio/releases/download/v0.2.3/Synbai-Music-Studio-0.2.3-full.zip.part001","sha256":"8702e51a5ed884550c865ef3abdedb67a0f6f17b99fdb0bba0ebdd1998b73b94","size":2100000000},{"url":"https://github.com/FXSYNBAI/synbai-music-studio/releases/download/v0.2.3/Synbai-Music-Studio-0.2.3-full.zip.part002","sha256":"a91cb4dfbf77dd9fe6deb11c5a4a0702a0b5a49988910f60436f350325269bf3","size":1952974686}]',
     [string]$PackagePublisher = "CN=D5CE8D07-29FA-41D0-8F80-CE121122EAFC",
     [string]$PackageName = "PLOESTEANUDANVICTORPFA.SynbaiMusicStudio",
     [string]$PublisherDisplayName = "PLOESTEANU DAN VICTOR PFA"
@@ -13,7 +13,7 @@ $ErrorActionPreference = "Stop"
 $packagingRoot = $PSScriptRoot
 $repositoryRoot = (Resolve-Path -LiteralPath (Join-Path $packagingRoot "..\..")).Path
 $distRoot = [IO.Path]::GetFullPath((Join-Path $repositoryRoot "dist"))
-$stage = Join-Path $distRoot "msix-staging-0.2.2"
+$stage = Join-Path $distRoot "msix-staging-0.2.3"
 $output = Join-Path $distRoot "msix"
 $makeappx = "C:\Program Files (x86)\Windows Kits\10\bin\10.0.26100.0\x64\makeappx.exe"
 if (-not (Test-Path -LiteralPath $makeappx)) { throw "Windows SDK makeappx.exe was not found." }
